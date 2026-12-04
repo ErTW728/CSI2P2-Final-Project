@@ -17,6 +17,11 @@ public:
 	Level() {}
 	void init();
 	void load_level(int lvl);
+	bool switch_level(int lvl);
+	bool next_level();
+	bool has_next_level() const;
+	void enter_preparation();
+	int current_level() const { return level; }
 	void update();
 	void draw();
 	bool is_onroad(const Rectangle &region);

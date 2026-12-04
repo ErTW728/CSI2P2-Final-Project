@@ -22,18 +22,25 @@ public:
 	 * @details Calls all other draw functions.
 	 */
 	void draw();
+	~OperationCenter();
 private:
-	OperationCenter() {}
+	OperationCenter();
 private:
 	void _update_monster();
 	void _update_tower();
 	void _update_towerBullet();
+	void _update_attackSource();
+	void _update_flappyAttack();
+	void _update_enemyBullet();
 	void _update_monster_towerBullet();
 	void _update_monster_player();
 private:
 	void _draw_monster();
 	void _draw_tower();
 	void _draw_towerBullet();
+	void _draw_attackSource();
+	void _draw_flappyAttack();
+	void _draw_enemyBullet();
 };
 
 #endif

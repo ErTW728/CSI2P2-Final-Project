@@ -16,6 +16,7 @@ Player::Player() : HP(PlayerSetting::init_HP), coin(PlayerSetting::init_coin) ,S
 	this->coin_freq = PlayerSetting::coin_freq;
 	this->coin_increase = PlayerSetting::coin_increase;
 	coin_counter = PlayerSetting::coin_freq;
+	san_invincible_counter = 0;
 }
 
 void
@@ -26,8 +27,9 @@ Player::take_damage(int damage) {
 
 void
 Player::emotional_damage(int damage) {
-	if(damage <= 0) return;
+	if(damage <= 0 || san_invincible_counter > 0) return;
 	SAN = std::max(0, SAN - damage);
+	san_invincible_counter = san_invincible_frames;
 }
 
 void
@@ -38,6 +40,7 @@ Player::heal(int amount) {
 
 void
 Player::update() {
+	if(san_invincible_counter > 0) --san_invincible_counter;
 	if(coin_counter) --coin_counter;
 	else {
 		coin += coin_increase;

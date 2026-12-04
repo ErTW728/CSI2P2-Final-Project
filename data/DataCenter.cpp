@@ -6,6 +6,9 @@
 #include "../towers/Tower.h"
 #include "../towers/Bullet.h"
 #include "../main_character.h"
+#include "../bullets/EnemyBullet.h"
+#include "../bullets/AttackSource.h"
+#include "../attacks/FlappyAttack.h"
 
 // fixed settings
 namespace DataSetting {
@@ -42,5 +45,14 @@ DataCenter::~DataCenter() {
 	}
 	for(Bullet *&b : towerBullets) {
 		delete b;
+	}
+	for(EnemyBullet *&b : enemyBullets) {
+		delete b;
+	}
+	for(AttackSource *&source : attackSources) {
+		delete source;
+	}
+	for(FlappyAttack *&attack : flappyAttacks) {
+		delete attack;
 	}
 }

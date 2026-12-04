@@ -3,6 +3,11 @@
 
 #include <allegro5/allegro.h>
 #include "UI.h"
+#include <string>
+
+class VideoPlayer;
+class Button;
+struct ALGIF_ANIMATION;
 
 /**
  * @brief Main class that runs the whole game.
@@ -18,26 +23,47 @@ public:
 	void game_init();
 	bool game_update();
 	void game_draw();
+	bool play_video(const std::string &path);
 private:
 	/**
 	 * @brief States of the game process in game_update.
 	 * @see Game::game_update()
 	 */
 	enum class STATE {
-		START, // -> LEVEL
-		LEVEL, // -> PAUSE, END
+		START, // -> LEVEL, VIDEO
+		LEVEL, // -> PAUSE, PREPARATION, END
+		PREPARATION, // -> LEVEL, VIDEO
+		VIDEO, // -> previous state
 		PAUSE, // -> LEVEL
 		END
 	};
+	enum class END_RESULT {
+		WIN,
+		LOSE
+	};
 	STATE state;
+	STATE state_after_video;
+	END_RESULT end_result = END_RESULT::LOSE;
 	ALLEGRO_EVENT event;
 	ALLEGRO_BITMAP *game_icon;
 	ALLEGRO_BITMAP *background;
+	ALLEGRO_BITMAP *start_background;
+	ALGIF_ANIMATION *start_title_gif;
 private:
 	ALLEGRO_DISPLAY *display;
+	ALLEGRO_BITMAP *virtual_canvas;
 	ALLEGRO_TIMER *timer;
 	ALLEGRO_EVENT_QUEUE *event_queue;
 	UI *ui;
+	Button *start_button;
+	VideoPlayer *video_player;
+	VideoPlayer *level_background_video;
+	double render_scale;
+	double viewport_x;
+	double viewport_y;
+
+	void finish_video();
+	void sync_level_background_video();
 };
 
 #endif

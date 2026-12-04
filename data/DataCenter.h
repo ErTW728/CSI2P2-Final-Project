@@ -13,6 +13,9 @@ class Monster;
 class Tower;
 class Bullet;
 class Hero;
+class EnemyBullet;
+class AttackSource;
+class FlappyAttack;
 
 /**
  * @brief Stores generic global data and relatively small data structures.
@@ -93,6 +96,9 @@ public:
 	 * @see Bullet
 	 */
 	std::vector<Bullet*> towerBullets;
+	std::vector<EnemyBullet*> enemyBullets;
+	std::vector<AttackSource*> attackSources;
+	std::vector<FlappyAttack*> flappyAttacks;
 	Hero *hero;
 private:
 	DataCenter();

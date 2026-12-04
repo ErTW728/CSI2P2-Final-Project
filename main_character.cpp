@@ -1,6 +1,7 @@
 #include "main_character.h"
 #include "data/DataCenter.h"
 #include "data/ImageCenter.h"
+#include "Player.h"
 #include "shapes/Rectangle.h"
 #include <algorithm>
 #include <allegro5/allegro.h>
@@ -20,16 +21,22 @@ Hero::init() {
 
 	DataCenter *DC = DataCenter::get_instance();
 	const double center = DC->game_field_length / 2.0;
-	const double half_size = sprite_size / 2.0;
+	const double half_hitbox = hitbox_size / 2.0;
 	shape.reset(new Rectangle{
-		center - half_size, center - half_size,
-		center + half_size, center + half_size
+		center - half_hitbox,
+		center - half_hitbox,
+		center + half_hitbox,
+		center + half_hitbox
 	});
 }
 
 void
 Hero::draw() {
 	if(!shape) return;
+	DataCenter *DC = DataCenter::get_instance();
+	if(DC->player->is_san_invincible() &&
+		(DC->player->get_san_invincible_counter() / 4) % 2 == 0)
+		return;
 	ALLEGRO_BITMAP *image = images[static_cast<std::size_t>(state)];
 	if(!image) return;
 

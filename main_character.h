@@ -22,7 +22,8 @@ public:
 
 private:
 	static constexpr int step = 5;
-	static constexpr int sprite_size = 64;
+	static constexpr int sprite_size = 10;
+	static constexpr int hitbox_size = 10;
 	HeroState state = HeroState::NORMAL;
 	std::array<ALLEGRO_BITMAP*, static_cast<std::size_t>(HeroState::HERO_STATE_MAX)> images{};
 };
