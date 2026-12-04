@@ -1,0 +1,63 @@
+#include "main_character.h"
+#include "data/DataCenter.h"
+#include "data/ImageCenter.h"
+#include "shapes/Rectangle.h"
+#include <algorithm>
+#include <allegro5/allegro.h>
+
+namespace HeroSetting {
+	static constexpr char image_paths[static_cast<std::size_t>(HeroState::HERO_STATE_MAX)][40] = {
+		"./assets/image/Hero/normal.png",
+		"./assets/image/Hero/broken.png"
+	};
+}
+
+void
+Hero::init() {
+	ImageCenter *IC = ImageCenter::get_instance();
+	for(std::size_t i = 0; i < images.size(); ++i)
+		images[i] = IC->get(HeroSetting::image_paths[i]);
+
+	DataCenter *DC = DataCenter::get_instance();
+	const double center = DC->game_field_length / 2.0;
+	const double half_size = sprite_size / 2.0;
+	shape.reset(new Rectangle{
+		center - half_size, center - half_size,
+		center + half_size, center + half_size
+	});
+}
+
+void
+Hero::draw() {
+	if(!shape) return;
+	ALLEGRO_BITMAP *image = images[static_cast<std::size_t>(state)];
+	if(!image) return;
+
+	al_draw_scaled_bitmap(
+		image,
+		0, 0,
+		al_get_bitmap_width(image), al_get_bitmap_height(image),
+		shape->center_x() - sprite_size / 2.0,
+		shape->center_y() - sprite_size / 2.0,
+		sprite_size, sprite_size,
+		0);
+}
+
+void
+Hero::update() {
+	if(!shape) return;
+	DataCenter *DC = DataCenter::get_instance();
+	double x = shape->center_x();
+	double y = shape->center_y();
+
+	if(DC->key_state[ALLEGRO_KEY_W]) y -= step;
+	if(DC->key_state[ALLEGRO_KEY_S]) y += step;
+	if(DC->key_state[ALLEGRO_KEY_A]) x -= step;
+	if(DC->key_state[ALLEGRO_KEY_D]) x += step;
+
+	const double half_size = sprite_size / 2.0;
+	x = std::clamp(x, half_size, DC->game_field_length - half_size);
+	y = std::clamp(y, half_size, DC->game_field_length - half_size);
+	shape->update_center_x(x);
+	shape->update_center_y(y);
+}

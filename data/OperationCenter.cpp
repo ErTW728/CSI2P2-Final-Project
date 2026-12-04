@@ -81,7 +81,7 @@ void OperationCenter::_update_monster_player() {
 		if(monsters[i]->get_path().empty()) {
 			delete monsters[i];
 			monsters.erase(monsters.begin() + i);
-			player->HP--;
+			player->take_damage(10);
 			--i;
 		}
 	}

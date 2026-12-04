@@ -13,7 +13,6 @@
 #include "Level.h"
 
 // fixed settings
-constexpr char love_img_path[] = "./assets/image/love.png";
 constexpr int love_img_padding = 5;
 constexpr int tower_img_left_padding = 30;
 constexpr int tower_img_top_padding = 30;
@@ -22,7 +21,6 @@ void
 UI::init() {
 	DataCenter *DC = DataCenter::get_instance();
 	ImageCenter *IC = ImageCenter::get_instance();
-	love = IC->get(love_img_path);
 	int tl_x = DC->game_field_length + tower_img_left_padding;
 	int tl_y = tower_img_top_padding;
 	int max_height = 0;
@@ -130,13 +128,56 @@ UI::draw() {
 	DataCenter *DC = DataCenter::get_instance();
 	FontCenter *FC = FontCenter::get_instance();
 	const Point &mouse = DC->mouse;
-	// draw HP
+	// draw HP bar
 	const int &game_field_length = DC->game_field_length;
 	const int &player_HP = DC->player->HP;
-	int love_width = al_get_bitmap_width(love);
-	for(int i = 1; i <= player_HP; ++i) {
-		al_draw_bitmap(love, game_field_length - (love_width + love_img_padding) * i, love_img_padding, 0);
-	}
+	const int &player_SAN = DC->player->SAN;
+	const int player_max_HP = DC->player->get_max_HP();
+	const int player_max_SAN = DC->player->get_max_SAN();
+	constexpr float hp_bar_x = 10;
+	constexpr float san_bar_x = 10;
+	constexpr float hp_bar_y = 10;
+	constexpr float san_bar_y = hp_bar_y + 10 + 24;
+	constexpr float hp_bar_width = 220;
+	constexpr float san_bar_width = 220;
+	constexpr float hp_bar_height = 24;
+	constexpr float san_bar_height = 24;
+	const float hp_ratio = static_cast<float>(player_HP) / player_max_HP;
+	const float san_ratio = static_cast<float>(player_SAN) / player_max_SAN;
+	al_draw_filled_rectangle(
+		hp_bar_x, hp_bar_y,
+		hp_bar_x + hp_bar_width, hp_bar_y + hp_bar_height,
+		al_map_rgb(50, 50, 50));
+	al_draw_filled_rectangle(
+		hp_bar_x + 2, hp_bar_y + 2,
+		hp_bar_x + 2 + (hp_bar_width - 4) * hp_ratio,
+		hp_bar_y + hp_bar_height - 2,
+		al_map_rgb(220, 30, 30));
+	al_draw_rectangle(
+		hp_bar_x, hp_bar_y,
+		hp_bar_x + hp_bar_width, hp_bar_y + hp_bar_height,
+		al_map_rgb(255, 255, 255), 2);
+	al_draw_textf(
+		FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
+		hp_bar_x + hp_bar_width / 2, hp_bar_y + 2,
+		ALLEGRO_ALIGN_CENTRE, "HP: %d / %d", player_HP, player_max_HP);
+	al_draw_filled_rectangle(
+		san_bar_x, san_bar_y,
+		san_bar_x + san_bar_width, san_bar_y + san_bar_height,
+		al_map_rgb(50, 50, 50));
+	al_draw_filled_rectangle(
+		san_bar_x + 2, san_bar_y + 2,
+		san_bar_x + 2 + (san_bar_width - 4) * san_ratio,
+		san_bar_y + san_bar_height - 2,
+		al_map_rgb(135, 206, 235));
+	al_draw_rectangle(
+		san_bar_x, san_bar_y,
+		san_bar_x + san_bar_width, san_bar_y + san_bar_height,
+		al_map_rgb(255, 255, 255), 2);
+	al_draw_textf(
+		FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
+		san_bar_x + san_bar_width / 2, san_bar_y + 2,
+		ALLEGRO_ALIGN_CENTRE, "SAN: %d / %d", player_SAN, player_max_SAN);
 	// draw coin
 	const int &player_coin = DC->player->coin;
 	al_draw_textf(

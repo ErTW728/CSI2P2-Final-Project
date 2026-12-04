@@ -5,6 +5,7 @@
 #include "../monsters/Monster.h"
 #include "../towers/Tower.h"
 #include "../towers/Bullet.h"
+#include "../main_character.h"
 
 // fixed settings
 namespace DataSetting {
@@ -26,11 +27,13 @@ DataCenter::DataCenter() {
 	memset(prev_mouse_state, false, sizeof(prev_mouse_state));
 	player = new Player();
 	level = new Level();
+	hero=new Hero();
 }
 
 DataCenter::~DataCenter() {
 	delete player;
 	delete level;
+	delete hero;
 	for(Monster *&m : monsters) {
 		delete m;
 	}

@@ -14,6 +14,7 @@
 #include <allegro5/allegro_acodec.h>
 #include <vector>
 #include <cstring>
+#include "main_character.h"
 
 // fixed settings
 constexpr char game_icon_img_path[] = "./assets/image/game_icon.png";
@@ -139,6 +140,7 @@ Game::game_init() {
 	ui->init();
 
 	DC->level->init();
+	DC->hero->init();
 
 	// game start
 	background = IC->get(background_img_path);
@@ -191,7 +193,7 @@ Game::game_update() {
 				debug_log("<Game> state: change to END\n");
 				state = STATE::END;
 			}
-			if(DC->player->HP == 0) {
+			if(DC->player->is_dead()) {
 				debug_log("<Game> state: change to END\n");
 				state = STATE::END;
 			}
@@ -210,8 +212,10 @@ Game::game_update() {
 	// If the game is not paused, we should progress update.
 	if(state != STATE::PAUSE) {
 		DC->player->update();
+
 		SC->update();
 		ui->update();
+		DC->hero->update();
 		if(state != STATE::START) {
 			DC->level->update();
 			OC->update();
@@ -252,6 +256,7 @@ Game::game_draw() {
 			DC->level->draw();
 			ui->draw();
 			OC->draw();
+			DC->hero->draw();
 		}
 	}
 	switch(state) {
