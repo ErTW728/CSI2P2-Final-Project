@@ -21,6 +21,8 @@
 #include <cstring>
 #include <algorithm>
 #include <cmath>
+#include <chrono>
+#include <random>
 #include "main_character.h"
 
 #ifdef _WIN32
@@ -127,10 +129,15 @@ Game::Game(bool testMode) {
 	volume_down_button = nullptr;
 	volume_up_button = nullptr;
 	exit_game_button = nullptr;
+	buy_san_button = nullptr;
+	buy_exam_button = nullptr;
+	next_level_button = nullptr;
+	restart_button = nullptr;
 	settings_menu_open = false;
 	video_player = nullptr;
 	level_background_video = nullptr;
 	start_music = nullptr;
+	level_music = nullptr;
 	state_after_video = STATE::START;
 	display = nullptr;
 	virtual_canvas = nullptr;
@@ -272,7 +279,7 @@ Game::game_init() {
 		ButtonShape::RECTANGLE, "VOLUME +",
 		FC->courier_new[FontSize::SMALL], menu_colors};
 	resume_button = new Button{
-		Point{400.0, 385.0}, 220, 55,
+		Point{400.0, 360.0}, 220, 55,
 		ButtonShape::RECTANGLE, "RESUME",
 		FC->courier_new[FontSize::MEDIUM], menu_colors};
 
@@ -281,9 +288,50 @@ Game::game_init() {
 	exit_colors.hover = al_map_rgb(180, 50, 55);
 	exit_colors.pressed = al_map_rgb(90, 25, 30);
 	exit_game_button = new Button{
-		Point{400.0, 465.0}, 220, 55,
+		Point{400.0, 500.0}, 220, 55,
 		ButtonShape::RECTANGLE, "EXIT GAME",
 		FC->courier_new[FontSize::MEDIUM], exit_colors};
+
+	ButtonColors restart_colors = menu_colors;
+	restart_colors.normal = al_map_rgb(45, 105, 70);
+	restart_colors.hover = al_map_rgb(65, 160, 100);
+	restart_colors.pressed = al_map_rgb(30, 80, 50);
+	restart_colors.border = al_map_rgb(175, 255, 205);
+	restart_button = new Button{
+		Point{400.0, 430.0}, 220, 55,
+		ButtonShape::RECTANGLE, "RESTART",
+		FC->courier_new[FontSize::MEDIUM], restart_colors};
+
+	ButtonColors recovery_colors;
+	recovery_colors.normal = al_map_rgb(35, 105, 90);
+	recovery_colors.hover = al_map_rgb(55, 155, 125);
+	recovery_colors.pressed = al_map_rgb(25, 80, 70);
+	recovery_colors.disabled = al_map_rgb(45, 55, 55);
+	recovery_colors.border = al_map_rgb(160, 255, 220);
+	recovery_colors.text = al_map_rgb(255, 255, 255);
+	buy_san_button = new Button{
+		Point{220.0, 365.0}, 300, 60,
+		ButtonShape::RECTANGLE, "RESTORE 20 SAN  [1 TOKEN]",
+		FC->courier_new[FontSize::SMALL], recovery_colors};
+
+	ButtonColors exam_colors = recovery_colors;
+	exam_colors.normal = al_map_rgb(110, 80, 25);
+	exam_colors.hover = al_map_rgb(170, 125, 35);
+	exam_colors.pressed = al_map_rgb(85, 60, 20);
+	exam_colors.border = al_map_rgb(255, 225, 135);
+	buy_exam_button = new Button{
+		Point{580.0, 365.0}, 300, 60,
+		ButtonShape::RECTANGLE, "BUY PAST EXAM  [2 TOKENS]",
+		FC->courier_new[FontSize::SMALL], exam_colors};
+
+	ButtonColors next_colors = menu_colors;
+	next_colors.normal = al_map_rgb(50, 75, 125);
+	next_colors.hover = al_map_rgb(75, 115, 190);
+	next_colors.pressed = al_map_rgb(35, 55, 95);
+	next_level_button = new Button{
+		Point{400.0, 475.0}, 260, 58,
+		ButtonShape::RECTANGLE, "NEXT LEVEL",
+		FC->courier_new[FontSize::MEDIUM], next_colors};
 	DC->level->init();
 	DC->hero->init();
 
@@ -315,7 +363,6 @@ Game::game_update() {
 	OperationCenter *OC = OperationCenter::get_instance();
 	SoundCenter *SC = SoundCenter::get_instance();
 	VideoCenter *VC = VideoCenter::get_instance();
-	static ALLEGRO_SAMPLE_INSTANCE *background = nullptr;
 	auto sync_input_state = [&]() {
 		memcpy(DC->prev_key_state, DC->key_state, sizeof(DC->key_state));
 		memcpy(DC->prev_mouse_state, DC->mouse_state, sizeof(DC->mouse_state));
@@ -332,6 +379,11 @@ Game::game_update() {
 			SC->set_master_volume(SC->get_master_volume() - 0.1f);
 		if(volume_up_button->update())
 			SC->set_master_volume(SC->get_master_volume() + 0.1f);
+		if(restart_button->update()) {
+			restart_game();
+			sync_input_state();
+			return true;
+		}
 		if(exit_game_button->update())
 			return false;
 
@@ -386,42 +438,87 @@ Game::game_update() {
 			}
 			break;
 		} case STATE::LEVEL: {
-			static bool BGM_played = false;
-			if(!BGM_played) {
-				background = SC->play(background_sound_path, ALLEGRO_PLAYMODE_LOOP);
-				BGM_played = true;
-			}
+			if(!level_music)
+				level_music = SC->play(
+					background_sound_path,
+					ALLEGRO_PLAYMODE_LOOP);
+			else if(!SC->is_playing(level_music))
+				al_play_sample_instance(level_music);
 
-			if(DC->player->is_dead() || DC->player->is_insane()) {
-				SC->toggle_playing(background);
-				end_result = END_RESULT::LOSE;
-				debug_log("<Game> state: change to END (LOSE)\n");
+			if(DC->player->is_insane()) {
+				if(level_music && SC->is_playing(level_music))
+					SC->toggle_playing(level_music);
+				end_result = END_RESULT::SAN_LOSE;
+				debug_log("<Game> state: change to END (SAN LOSE)\n");
 				state = STATE::END;
 				break;
 			}
 			if(DC->level->is_complete()) {
-				SC->toggle_playing(background);
+				if(level_music && SC->is_playing(level_music))
+					SC->toggle_playing(level_music);
+				DC->player->add_time_tokens(
+					Player::level_clear_token_reward);
+				debug_log(
+					"<Game> level clear reward: +%d time tokens, total: %d.\n",
+					Player::level_clear_token_reward,
+					DC->player->get_time_tokens());
 				if(DC->level->has_next_level()) {
 					DC->level->enter_preparation();
 					debug_log("<Game> state: change to PREPARATION\n");
 					state = STATE::PREPARATION;
 				} else {
-					end_result = END_RESULT::WIN;
-					debug_log("<Game> state: change to END (WIN)\n");
+					end_result = DC->player->HP >= Player::winning_score
+						? END_RESULT::WIN
+						: END_RESULT::NOT_ENOUGH_SCORE;
+					debug_log(
+						"<Game> state: change to END (%s), final score: %d.\n",
+						end_result == END_RESULT::WIN ? "WIN" : "LOW SCORE",
+						DC->player->HP);
 					state = STATE::END;
 				}
 				break;
 			}
 			break;
 		} case STATE::PREPARATION: {
-			if(DC->key_state[ALLEGRO_KEY_ENTER] &&
-				!DC->prev_key_state[ALLEGRO_KEY_ENTER]) {
+			Player *player = DC->player;
+			buy_san_button->set_enabled(
+				player->can_purchase_san_recovery());
+			buy_exam_button->set_enabled(
+				player->can_purchase_past_exam());
+			buy_san_button->set_text(
+				player->SAN >= player->get_max_SAN()
+					? "SAN FULL"
+					: "RESTORE 20 SAN  [1 TOKEN]");
+			buy_exam_button->set_text(
+				player->get_past_exams() >= Player::max_past_exams
+					? "PAST EXAMS FULL"
+					: "BUY PAST EXAM  [2 TOKENS]");
+
+			if(buy_san_button->update() &&
+				player->purchase_san_recovery())
+				debug_log(
+					"<Preparation> restored SAN to %d; tokens: %d.\n",
+					player->SAN,
+					player->get_time_tokens());
+			if(buy_exam_button->update() &&
+				player->purchase_past_exam())
+				debug_log(
+					"<Preparation> bought past exam; exams: %d, tokens: %d.\n",
+					player->get_past_exams(),
+					player->get_time_tokens());
+
+			const bool enter_pressed =
+				DC->key_state[ALLEGRO_KEY_ENTER] &&
+				!DC->prev_key_state[ALLEGRO_KEY_ENTER];
+			const bool next_clicked = next_level_button->update();
+			if(enter_pressed || next_clicked) {
 				const bool before_first_level =
 					DC->level->current_level() < 1;
 				GAME_ASSERT(DC->level->next_level(), "failed to switch to next level.");
 				DC->hero->init();
-				if(!before_first_level)
-					SC->toggle_playing(background);
+				if(!before_first_level && level_music &&
+					!SC->is_playing(level_music))
+					SC->toggle_playing(level_music);
 				debug_log("<Game> state: change to LEVEL\n");
 				state = STATE::LEVEL;
 			}
@@ -439,6 +536,10 @@ Game::game_update() {
 				finish_video();
 			break;
 		} case STATE::END: {
+			if(restart_button->update()) {
+				restart_game();
+				break;
+			}
 			if(DC->key_state[ALLEGRO_KEY_ESCAPE] &&
 				!DC->prev_key_state[ALLEGRO_KEY_ESCAPE])
 				return false;
@@ -521,6 +622,7 @@ Game::game_draw() {
 					"%d",
 					safety_seconds);
 			}
+			draw_san_effects();
 		}
 	}
 	switch(state) {
@@ -582,39 +684,59 @@ Game::game_draw() {
 				al_map_rgba(0, 0, 0, 180));
 			al_draw_text(
 				FC->caviar_dreams[FontSize::LARGE], al_map_rgb(255, 220, 100),
-				DC->window_width / 2., 155,
+				DC->window_width / 2., 65,
 				ALLEGRO_ALIGN_CENTRE, "PREPARATION");
 			if(before_first_level) {
 				al_draw_text(
 					FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
-					DC->window_width / 2., 250,
+					DC->window_width / 2., 130,
 					ALLEGRO_ALIGN_CENTRE, "GET READY");
 				al_draw_text(
 					FC->courier_new[FontSize::MEDIUM], al_map_rgb(200, 220, 255),
-					DC->window_width / 2., 295,
+					DC->window_width / 2., 165,
 					ALLEGRO_ALIGN_CENTRE, "NEXT: LEVEL 1");
 			} else {
 				al_draw_textf(
 					FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
-					DC->window_width / 2., 250,
+					DC->window_width / 2., 130,
 					ALLEGRO_ALIGN_CENTRE, "LEVEL %d CLEARED", DC->level->current_level());
 				al_draw_textf(
 					FC->courier_new[FontSize::MEDIUM], al_map_rgb(200, 220, 255),
-					DC->window_width / 2., 295,
+					DC->window_width / 2., 165,
 					ALLEGRO_ALIGN_CENTRE, "NEXT: LEVEL %d", DC->level->current_level() + 1);
 			}
+			al_draw_textf(
+				FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 225, 120),
+				DC->window_width / 2., 215,
+				ALLEGRO_ALIGN_CENTRE, "TIME TOKENS: %d",
+				DC->player->get_time_tokens());
+			al_draw_textf(
+				FC->courier_new[FontSize::SMALL], al_map_rgb(255, 150, 150),
+				135, 260,
+				ALLEGRO_ALIGN_CENTRE, "SCORE: %d / %d",
+				DC->player->HP, DC->player->get_max_HP());
+			al_draw_textf(
+				FC->courier_new[FontSize::SMALL], al_map_rgb(180, 230, 255),
+				380, 260,
+				ALLEGRO_ALIGN_CENTRE, "SAN: %d / %d",
+				DC->player->SAN, DC->player->get_max_SAN());
+			al_draw_textf(
+				FC->courier_new[FontSize::SMALL], al_map_rgb(255, 225, 150),
+				650, 260,
+				ALLEGRO_ALIGN_CENTRE, "PAST EXAMS: %d / %d",
+				DC->player->get_past_exams(), Player::max_past_exams);
 			al_draw_text(
-				FC->courier_new[FontSize::MEDIUM], al_map_rgb(180, 180, 180),
-				DC->window_width / 2., 365,
-				ALLEGRO_ALIGN_CENTRE, "EVENTS / RECOVERY: NOT CONFIGURED");
+				FC->courier_new[FontSize::SMALL], al_map_rgb(205, 205, 215),
+				DC->window_width / 2., 305,
+				ALLEGRO_ALIGN_CENTRE,
+				"PAST EXAM AUTO-BLOCKS THE NEXT HIT FOR 3 SECONDS");
+			buy_san_button->draw();
+			buy_exam_button->draw();
+			next_level_button->draw();
 			al_draw_text(
-				FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
-				DC->window_width / 2., 440,
-				ALLEGRO_ALIGN_CENTRE, "PRESS ENTER TO CONTINUE");
-			al_draw_text(
-				FC->courier_new[FontSize::MEDIUM], al_map_rgb(180, 180, 180),
-				DC->window_width / 2., 475,
-				ALLEGRO_ALIGN_CENTRE, "ESC TO EXIT");
+				FC->courier_new[FontSize::SMALL], al_map_rgb(180, 180, 180),
+				DC->window_width / 2., 535,
+				ALLEGRO_ALIGN_CENTRE, "ENTER: NEXT LEVEL    ESC: EXIT");
 			break;
 		} case STATE::VIDEO: {
 			al_clear_to_color(al_map_rgb(0, 0, 0));
@@ -629,18 +751,52 @@ Game::game_draw() {
 			break;
 		} case STATE::END: {
 			al_clear_to_color(al_map_rgb(15, 15, 15));
-			const char *title = end_result == END_RESULT::WIN ? "YOU WIN" : "GAME OVER";
-			ALLEGRO_COLOR title_color = end_result == END_RESULT::WIN
+			const bool won = end_result == END_RESULT::WIN;
+			const bool san_lost = end_result == END_RESULT::SAN_LOSE;
+			const char *title = won
+				? "YOU WIN"
+				: san_lost ? "SAN COLLAPSE" : "NOT ENOUGH SCORE";
+			const char *reason = won
+				? "YOU SURVIVED FOUR LEVELS WITH ENOUGH SCORE"
+				: san_lost
+					? "SAN REACHED 0"
+					: "FINAL SCORE MUST BE AT LEAST 60";
+			ALLEGRO_COLOR title_color = won
 				? al_map_rgb(80, 220, 120)
-				: al_map_rgb(240, 70, 70);
+				: san_lost
+					? al_map_rgb(240, 70, 70)
+					: al_map_rgb(255, 190, 70);
 			al_draw_text(
 				FC->caviar_dreams[FontSize::LARGE], title_color,
-				DC->window_width / 2., DC->window_height / 2. - 40,
+				DC->window_width / 2., 95,
 				ALLEGRO_ALIGN_CENTRE, title);
 			al_draw_text(
-				FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
-				DC->window_width / 2., DC->window_height / 2. + 20,
-				ALLEGRO_ALIGN_CENTRE, "Press ESC to exit");
+				FC->courier_new[FontSize::SMALL], al_map_rgb(210, 215, 225),
+				DC->window_width / 2., 165,
+				ALLEGRO_ALIGN_CENTRE, reason);
+			al_draw_textf(
+				FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 150, 150),
+				DC->window_width / 2., 230,
+				ALLEGRO_ALIGN_CENTRE, "FINAL SCORE: %d / %d",
+				DC->player->HP, DC->player->get_max_HP());
+			al_draw_textf(
+				FC->courier_new[FontSize::MEDIUM], al_map_rgb(170, 225, 255),
+				DC->window_width / 2., 275,
+				ALLEGRO_ALIGN_CENTRE, "FINAL SAN: %d / %d",
+				DC->player->SAN, DC->player->get_max_SAN());
+			al_draw_textf(
+				FC->courier_new[FontSize::SMALL], al_map_rgb(255, 225, 140),
+				DC->window_width / 2., 325,
+				ALLEGRO_ALIGN_CENTRE,
+				"TIME TOKENS: %d    PAST EXAMS: %d / %d",
+				DC->player->get_time_tokens(),
+				DC->player->get_past_exams(),
+				Player::max_past_exams);
+			restart_button->draw();
+			al_draw_text(
+				FC->courier_new[FontSize::SMALL], al_map_rgb(180, 180, 180),
+				DC->window_width / 2., 500,
+				ALLEGRO_ALIGN_CENTRE, "ESC: EXIT");
 			break;
 		}
 	}
@@ -649,10 +805,10 @@ Game::game_draw() {
 			0, 0, DC->window_width, DC->window_height,
 			al_map_rgba(10, 10, 18, 185));
 		al_draw_filled_rectangle(
-			195, 105, 605, 525,
+			195, 105, 605, 545,
 			al_map_rgba(25, 30, 45, 245));
 		al_draw_rectangle(
-			195, 105, 605, 525,
+			195, 105, 605, 545,
 			al_map_rgb(220, 230, 255), 3);
 		al_draw_text(
 			FC->caviar_dreams[FontSize::LARGE], al_map_rgb(255, 225, 120),
@@ -667,6 +823,7 @@ Game::game_draw() {
 		volume_down_button->draw();
 		volume_up_button->draw();
 		resume_button->draw();
+		restart_button->draw();
 		exit_game_button->draw();
 	}
 	settings_button->draw();
@@ -681,6 +838,62 @@ Game::game_draw() {
 		DC->window_height * render_scale,
 		0);
 	al_flip_display();
+}
+
+void
+Game::draw_san_effects() {
+	DataCenter *DC = DataCenter::get_instance();
+	FontCenter *FC = FontCenter::get_instance();
+	const int san = DC->player->SAN;
+	if(san >= 75 || san <= 0) return;
+
+	int noise_count = 10;
+	int noise_alpha = 22;
+	if(san < 50) {
+		noise_count = 32;
+		noise_alpha = 45;
+	}
+	if(san < 25) {
+		noise_count = 72;
+		noise_alpha = 78;
+	}
+
+	static std::mt19937 random_engine(static_cast<unsigned int>(
+		std::chrono::high_resolution_clock::now()
+			.time_since_epoch().count()));
+	std::uniform_real_distribution<double> x_distribution(
+		0.0,
+		DC->game_field_width);
+	std::uniform_real_distribution<double> y_distribution(
+		0.0,
+		DC->game_field_height);
+	std::uniform_real_distribution<double> width_distribution(4.0, 90.0);
+	std::uniform_real_distribution<double> height_distribution(1.0, 6.0);
+	std::uniform_int_distribution<int> color_distribution(0, 1);
+
+	for(int i = 0; i < noise_count; ++i) {
+		const double x = x_distribution(random_engine);
+		const double y = y_distribution(random_engine);
+		const int color_choice = color_distribution(random_engine);
+		ALLEGRO_COLOR color = color_choice == 0
+			? al_map_rgba(80, 210, 255, noise_alpha)
+			: al_map_rgba(255, 70, 110, noise_alpha);
+		al_draw_filled_rectangle(
+			x,
+			y,
+			x + width_distribution(random_engine),
+			y + height_distribution(random_engine),
+			color);
+	}
+	if(DC->player->controls_inverted()) {
+		al_draw_text(
+			FC->cascadia_mono[FontSize::SMALL],
+			al_map_rgba(255, 80, 100, 220),
+			DC->game_field_width / 2.0,
+			DC->game_field_height - 35.0,
+			ALLEGRO_ALIGN_CENTRE,
+			"INPUT INVERTED");
+	}
 }
 
 bool
@@ -706,6 +919,40 @@ Game::finish_video() {
 	video_player = nullptr;
 	state = state_after_video;
 	debug_log("<Game> VIDEO finished; return to previous state.\n");
+}
+
+void
+Game::restart_game() {
+	DataCenter *DC = DataCenter::get_instance();
+	SoundCenter *SC = SoundCenter::get_instance();
+
+	if(start_music) {
+		al_stop_sample_instance(start_music);
+		start_music = nullptr;
+	}
+	if(level_music) {
+		al_stop_sample_instance(level_music);
+		al_set_sample_instance_position(level_music, 0);
+	}
+	if(video_player) {
+		video_player->stop();
+		video_player = nullptr;
+	}
+	if(level_background_video) {
+		level_background_video->stop();
+		level_background_video = nullptr;
+	}
+
+	DC->level->enter_preparation();
+	DC->level->init();
+	DC->player->reset();
+	DC->hero->init();
+	end_result = END_RESULT::SAN_LOSE;
+	state_after_video = STATE::PREPARATION;
+	state = STATE::PREPARATION;
+	settings_menu_open = false;
+	SC->set_paused(false);
+	debug_log("<Game> restarted; state: PREPARATION before level 1.\n");
 }
 
 void
@@ -740,12 +987,17 @@ Game::sync_level_background_video() {
 
 Game::~Game() {
 	if(start_music) al_stop_sample_instance(start_music);
+	if(level_music) al_stop_sample_instance(level_music);
 	delete start_button;
 	delete settings_button;
 	delete resume_button;
 	delete volume_down_button;
 	delete volume_up_button;
 	delete exit_game_button;
+	delete buy_san_button;
+	delete buy_exam_button;
+	delete next_level_button;
+	delete restart_button;
 	if(video_player) video_player->stop();
 	if(level_background_video) level_background_video->stop();
 	VideoCenter::get_instance()->clear();

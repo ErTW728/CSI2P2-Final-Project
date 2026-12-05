@@ -57,11 +57,19 @@ Hero::update() {
 	DataCenter *DC = DataCenter::get_instance();
 	double x = shape->center_x();
 	double y = shape->center_y();
+	double dx = 0.0;
+	double dy = 0.0;
 
-	if(DC->key_state[ALLEGRO_KEY_W]) y -= step;
-	if(DC->key_state[ALLEGRO_KEY_S]) y += step;
-	if(DC->key_state[ALLEGRO_KEY_A]) x -= step;
-	if(DC->key_state[ALLEGRO_KEY_D]) x += step;
+	if(DC->key_state[ALLEGRO_KEY_W]) dy -= step;
+	if(DC->key_state[ALLEGRO_KEY_S]) dy += step;
+	if(DC->key_state[ALLEGRO_KEY_A]) dx -= step;
+	if(DC->key_state[ALLEGRO_KEY_D]) dx += step;
+	if(DC->player->controls_inverted()) {
+		dx = -dx;
+		dy = -dy;
+	}
+	x += dx;
+	y += dy;
 
 	const double half_size = sprite_size / 2.0;
 	x = std::clamp(x, half_size, DC->game_field_width - half_size);

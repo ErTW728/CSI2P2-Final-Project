@@ -10,6 +10,7 @@ class NormalBulletAttackSequence;
 class BusAttackSequence;
 class AncientMagicAttackSequence;
 class ImposterAttackSequence;
+class SweepAttackSequence;
 
 class Level4 final : public LevelScript
 {
@@ -29,6 +30,7 @@ private:
 	std::unique_ptr<BusAttackSequence> bus_attack_sequence;
 	std::unique_ptr<AncientMagicAttackSequence> ancient_magic_sequence;
 	std::unique_ptr<ImposterAttackSequence> imposter_sequence;
+	std::unique_ptr<SweepAttackSequence> sweep_attack_sequence;
 	bool cat_spawned;
 };
 

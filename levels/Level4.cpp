@@ -10,6 +10,7 @@
 #include "../attacks/BusAttackSequence.h"
 #include "../attacks/AncientMagicAttackSequence.h"
 #include "../attacks/ImposterAttackSequence.h"
+#include "../attacks/SweepAttackSequence.h"
 #include "../shapes/Point.h"
 
 Level4::Level4() : LevelScript(60.0), cat_spawned(false) {}
@@ -49,6 +50,8 @@ Level4::on_enter() {
 		12.0, 7.0, 130.0, 10);
 	imposter_sequence = std::make_unique<ImposterAttackSequence>(
 		5.0, 78.0, 100.0, 120.0, 140.0, 50);
+	sweep_attack_sequence = std::make_unique<SweepAttackSequence>(
+		9.0, 5.0, 3.0, 0.16, 155.0, 7, 110.0);
 }
 
 void
@@ -66,11 +69,13 @@ Level4::on_update() {
 	if(bus_attack_sequence) bus_attack_sequence->update();
 	if(ancient_magic_sequence) ancient_magic_sequence->update();
 	if(imposter_sequence) imposter_sequence->update();
+	if(sweep_attack_sequence) sweep_attack_sequence->update();
 }
 
 void
 Level4::on_draw() {
 	if(code_attack_sequence) code_attack_sequence->draw();
+	if(sweep_attack_sequence) sweep_attack_sequence->draw();
 }
 
 void
@@ -81,5 +86,6 @@ Level4::on_exit() {
 	bus_attack_sequence.reset();
 	ancient_magic_sequence.reset();
 	imposter_sequence.reset();
+	sweep_attack_sequence.reset();
 	cat_spawned = false;
 }

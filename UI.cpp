@@ -17,7 +17,7 @@ void
 UI::draw() {
 	DataCenter *DC = DataCenter::get_instance();
 	FontCenter *FC = FontCenter::get_instance();
-	// draw HP bar
+	// HP is the player's score resource in this game.
 	const int &player_HP = DC->player->HP;
 	const int &player_SAN = DC->player->SAN;
 	const int player_max_HP = DC->player->get_max_HP();
@@ -48,7 +48,7 @@ UI::draw() {
 	al_draw_textf(
 		FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
 		hp_bar_x + hp_bar_width / 2, hp_bar_y + 2,
-		ALLEGRO_ALIGN_CENTRE, "HP: %d / %d", player_HP, player_max_HP);
+		ALLEGRO_ALIGN_CENTRE, "SCORE: %d / %d", player_HP, player_max_HP);
 	al_draw_filled_rectangle(
 		san_bar_x, san_bar_y,
 		san_bar_x + san_bar_width, san_bar_y + san_bar_height,
@@ -66,4 +66,11 @@ UI::draw() {
 		FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
 		san_bar_x + san_bar_width / 2, san_bar_y + 2,
 		ALLEGRO_ALIGN_CENTRE, "SAN: %d / %d", player_SAN, player_max_SAN);
+	al_draw_textf(
+		FC->courier_new[FontSize::SMALL], al_map_rgb(255, 225, 130),
+		10, san_bar_y + san_bar_height + 8,
+		ALLEGRO_ALIGN_LEFT, "TOKENS: %d   PAST EXAMS: %d / %d",
+		DC->player->get_time_tokens(),
+		DC->player->get_past_exams(),
+		Player::max_past_exams);
 }

@@ -9,6 +9,7 @@
 #include "attacks/AncientMagicAttack.h"
 #include "attacks/ImposterAttack.h"
 #include "data/DataCenter.h"
+#include "Player.h"
 
 // fixed settings
 namespace LevelSetting {
@@ -33,6 +34,13 @@ Level::load_level(int lvl) {
 		"level index out of range.");
 
 	level = lvl;
+	DataCenter *DC = DataCenter::get_instance();
+	const int entry_san_cost = (lvl - 1) * 5;
+	DC->player->lose_san(entry_san_cost);
+	debug_log(
+		"<Level> entry SAN cost: %d, remaining SAN: %d.\n",
+		entry_san_cost,
+		DC->player->SAN);
 
 	script = LevelScript::create(lvl);
 	GAME_ASSERT(script != nullptr, "cannot create level script.");
