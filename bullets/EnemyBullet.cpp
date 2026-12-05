@@ -69,6 +69,6 @@ EnemyBullet::is_outside() const {
 	const double radius = spec.get_radius();
 	return shape->center_x() < -radius ||
 		shape->center_y() < -radius ||
-		shape->center_x() > DC->game_field_length + radius ||
-		shape->center_y() > DC->game_field_length + radius;
+		shape->center_x() > DC->game_field_width + radius ||
+		shape->center_y() > DC->game_field_height + radius;
 }

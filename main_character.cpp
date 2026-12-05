@@ -20,13 +20,14 @@ Hero::init() {
 		images[i] = IC->get(HeroSetting::image_paths[i]);
 
 	DataCenter *DC = DataCenter::get_instance();
-	const double center = DC->game_field_length / 2.0;
+	const double center_x = DC->game_field_width / 2.0;
+	const double center_y = DC->game_field_height / 2.0;
 	const double half_hitbox = hitbox_size / 2.0;
 	shape.reset(new Rectangle{
-		center - half_hitbox,
-		center - half_hitbox,
-		center + half_hitbox,
-		center + half_hitbox
+		center_x - half_hitbox,
+		center_y - half_hitbox,
+		center_x + half_hitbox,
+		center_y + half_hitbox
 	});
 }
 
@@ -63,8 +64,8 @@ Hero::update() {
 	if(DC->key_state[ALLEGRO_KEY_D]) x += step;
 
 	const double half_size = sprite_size / 2.0;
-	x = std::clamp(x, half_size, DC->game_field_length - half_size);
-	y = std::clamp(y, half_size, DC->game_field_length - half_size);
+	x = std::clamp(x, half_size, DC->game_field_width - half_size);
+	y = std::clamp(y, half_size, DC->game_field_height - half_size);
 	shape->update_center_x(x);
 	shape->update_center_y(y);
 }

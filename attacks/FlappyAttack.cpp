@@ -68,19 +68,32 @@ namespace {
 		if(image_width <= 0 || image_height <= 0) return false;
 
 		const Point &center = hitbox.get_position();
-		const double scale = std::min(
-			hitbox.get_length() / image_width,
-			hitbox.get_width() / image_height);
-		al_draw_scaled_rotated_bitmap(
-			image,
-			image_width / 2.0,
-			image_height / 2.0,
-			center.x,
-			center.y,
-			scale,
-			scale,
-			hitbox.get_angle_radians(),
-			0);
+		const double width_scale = hitbox.get_width() / image_height;
+		const double natural_tile_length = image_width * width_scale;
+		const int tile_count = std::max(
+			1,
+			static_cast<int>(std::ceil(
+				hitbox.get_length() / natural_tile_length)));
+		const double tile_length = hitbox.get_length() / tile_count;
+		const double scale = tile_length / image_width;
+		const Point long_axis{
+			std::cos(hitbox.get_angle_radians()),
+			std::sin(hitbox.get_angle_radians())};
+
+		for(int i = 0; i < tile_count; ++i) {
+			const double offset =
+				-hitbox.get_length() / 2.0 + tile_length * (i + 0.5);
+			al_draw_scaled_rotated_bitmap(
+				image,
+				image_width / 2.0,
+				image_height / 2.0,
+				center.x + long_axis.x * offset,
+				center.y + long_axis.y * offset,
+				scale,
+				scale,
+				hitbox.get_angle_radians(),
+				0);
+		}
 		return true;
 	}
 }
@@ -227,11 +240,11 @@ FlappyAttack::target_in_gap(const Shape &target) const {
 }
 
 bool
-FlappyAttack::is_outside(double field_length) const {
+FlappyAttack::is_outside(double field_width, double field_height) const {
 	if(!shape) return true;
 	const Rectangle *bounds = static_cast<const Rectangle*>(shape.get());
 	return bounds->x2 < 0 || bounds->y2 < 0 ||
-		bounds->x1 > field_length || bounds->y1 > field_length;
+		bounds->x1 > field_width || bounds->y1 > field_height;
 }
 
 void

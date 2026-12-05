@@ -71,13 +71,35 @@ ALGIF_ANIMATION *algif_load_animation_f(ALLEGRO_FILE *file) {
     al_set_blender(ALLEGRO_ADD, ALLEGRO_ONE, ALLEGRO_ZERO);
     int n = gif->frames_count;
     int i;
+
+    /*
+     * GIF frames are often stored as small changes relative to the previous
+     * frame. Render every frame onto one persistent canvas first, then clone
+     * the fully composed result. Rendering each frame onto a fresh bitmap
+     * makes unchanged areas transparent and causes the animation to blink.
+     */
+    ALLEGRO_BITMAP *canvas = al_create_bitmap(gif->width, gif->height);
+    if (!canvas) {
+        al_restore_state(&s);
+        algif_destroy_animation(gif);
+        return NULL;
+    }
+    al_set_target_bitmap(canvas);
+    al_clear_to_color(al_map_rgba_f(0, 0, 0, 0));
     for (i = 0; i < n; i++) {
         ALGIF_FRAME *f = &gif->frames[i];
-        f->rendered = al_create_bitmap(gif->width, gif->height);
-        al_set_target_bitmap(f->rendered);
         algif_render_frame(gif, i, 0, 0);
+        f->rendered = al_clone_bitmap(canvas);
+        if (!f->rendered) {
+            al_destroy_bitmap(canvas);
+            al_restore_state(&s);
+            algif_destroy_animation(gif);
+            return NULL;
+        }
         gif->duration += f->duration;
     }
+
+    al_destroy_bitmap(canvas);
 
     al_restore_state(&s);
     return gif;

@@ -11,6 +11,7 @@
 #include "Level.h"
 #include "ui/Button.h"
 #include "video/VideoPlayer.h"
+#include "attacks/BulletSound.h"
 #include <allegro5/allegro_primitives.h>
 #include <allegro5/allegro_font.h>
 #include <allegro5/allegro_ttf.h>
@@ -19,6 +20,7 @@
 #include <vector>
 #include <cstring>
 #include <algorithm>
+#include <cmath>
 #include "main_character.h"
 
 #ifdef _WIN32
@@ -31,8 +33,21 @@ constexpr char game_start_sound_path[] = "./assets/sound/growl.wav";
 constexpr char background_img_path[] = "./assets/image/StartBackground.jpg";
 constexpr char start_background_img_path[] = "./assets/image/NTHU-gate.jpg";
 constexpr char start_title_gif_path[] = "./assets/image/handwriting-jump.gif";
+constexpr char settings_gear_img_path[] = "./assets/image/ui/settings-gear.png";
 constexpr char level1_background_video_path[] = "./assets/video/level-background.ogv";
 constexpr char background_sound_path[] = "./assets/sound/BackgroundMusic.ogg";
+constexpr char start_music_path[] =
+	"./assets/sound/menu/gymnopedie-no-1.ogg";
+constexpr char flappy_left_img_path[] =
+	"./assets/image/attacks/flappy-code-left.png";
+constexpr char flappy_right_img_path[] =
+	"./assets/image/attacks/flappy-code-right.png";
+constexpr char spinning_cat_gif_path[] =
+	"./assets/image/hazards/spinning-cat-transparent.gif";
+constexpr char bus_img_path[] =
+	"./assets/image/vehicles/bus-top-down.png";
+constexpr char imposter_img_path[] =
+	"./assets/image/hazards/imposter.png";
 constexpr int display_width = 1728;
 constexpr int display_height = 972;
 
@@ -81,9 +96,14 @@ Game::execute() {
 				DC->mouse.y = (event.mouse.y - viewport_y) / render_scale;
 				break;
 			} case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN: {
+				DC->mouse.x = (event.mouse.x - viewport_x) / render_scale;
+				DC->mouse.y = (event.mouse.y - viewport_y) / render_scale;
 				DC->mouse_state[event.mouse.button] = true;
+				DC->mouse_pressed[event.mouse.button] = true;
 				break;
 			} case ALLEGRO_EVENT_MOUSE_BUTTON_UP: {
+				DC->mouse.x = (event.mouse.x - viewport_x) / render_scale;
+				DC->mouse.y = (event.mouse.y - viewport_y) / render_scale;
 				DC->mouse_state[event.mouse.button] = false;
 				break;
 			} default: break;
@@ -102,8 +122,15 @@ Game::Game(bool testMode) {
 	start_background = nullptr;
 	start_title_gif = nullptr;
 	start_button = nullptr;
+	settings_button = nullptr;
+	resume_button = nullptr;
+	volume_down_button = nullptr;
+	volume_up_button = nullptr;
+	exit_game_button = nullptr;
+	settings_menu_open = false;
 	video_player = nullptr;
 	level_background_video = nullptr;
+	start_music = nullptr;
 	state_after_video = STATE::START;
 	display = nullptr;
 	virtual_canvas = nullptr;
@@ -176,6 +203,7 @@ Game::game_init() {
 	ImageCenter *IC = ImageCenter::get_instance();
 	FontCenter *FC = FontCenter::get_instance();
 	GIFCenter *GIFC = GIFCenter::get_instance();
+	VideoCenter *VC = VideoCenter::get_instance();
 	// set window icon
 	game_icon = IC->get(game_icon_img_path);
 	al_set_display_icon(display, game_icon);
@@ -188,6 +216,9 @@ Game::game_init() {
 
 	// init sound setting
 	SC->init();
+	BulletSound::preload();
+	start_music = SC->play(start_music_path, ALLEGRO_PLAYMODE_LOOP);
+	if(start_music) al_set_sample_instance_gain(start_music, 0.45f);
 
 	// init font setting
 	FC->init();
@@ -208,6 +239,51 @@ Game::game_init() {
 		FC->caviar_dreams[FontSize::LARGE],
 		start_button_colors};
 	start_button->set_border_thickness(3);
+
+	ButtonColors settings_colors;
+	settings_colors.normal = al_map_rgb(35, 35, 45);
+	settings_colors.hover = al_map_rgb(70, 90, 130);
+	settings_colors.pressed = al_map_rgb(45, 60, 95);
+	settings_colors.border = al_map_rgb(220, 230, 255);
+	settings_colors.text = al_map_rgb(255, 255, 255);
+	ALLEGRO_BITMAP *settings_gear = IC->get(settings_gear_img_path);
+	settings_button = new Button{
+		Point{770.0, 30.0},
+		44, 44,
+		ButtonShape::CIRCLE,
+		"",
+		nullptr,
+		settings_colors,
+		settings_gear};
+	settings_button->set_image_padding(7);
+
+	ButtonColors menu_colors;
+	menu_colors.normal = al_map_rgb(55, 60, 75);
+	menu_colors.hover = al_map_rgb(85, 105, 150);
+	menu_colors.pressed = al_map_rgb(50, 70, 110);
+	menu_colors.border = al_map_rgb(230, 235, 255);
+	menu_colors.text = al_map_rgb(255, 255, 255);
+	volume_down_button = new Button{
+		Point{315.0, 290.0}, 130, 50,
+		ButtonShape::RECTANGLE, "VOLUME -",
+		FC->courier_new[FontSize::SMALL], menu_colors};
+	volume_up_button = new Button{
+		Point{485.0, 290.0}, 130, 50,
+		ButtonShape::RECTANGLE, "VOLUME +",
+		FC->courier_new[FontSize::SMALL], menu_colors};
+	resume_button = new Button{
+		Point{400.0, 385.0}, 220, 55,
+		ButtonShape::RECTANGLE, "RESUME",
+		FC->courier_new[FontSize::MEDIUM], menu_colors};
+
+	ButtonColors exit_colors = menu_colors;
+	exit_colors.normal = al_map_rgb(115, 35, 40);
+	exit_colors.hover = al_map_rgb(180, 50, 55);
+	exit_colors.pressed = al_map_rgb(90, 25, 30);
+	exit_game_button = new Button{
+		Point{400.0, 465.0}, 220, 55,
+		ButtonShape::RECTANGLE, "EXIT GAME",
+		FC->courier_new[FontSize::MEDIUM], exit_colors};
 	DC->level->init();
 	DC->hero->init();
 
@@ -215,6 +291,13 @@ Game::game_init() {
 	background = IC->get(background_img_path);
 	start_background = IC->get(start_background_img_path);
 	start_title_gif = GIFC->get(start_title_gif_path);
+	// Preload the large gameplay assets once, outside level transitions.
+	IC->get(flappy_left_img_path);
+	IC->get(flappy_right_img_path);
+	IC->get(bus_img_path);
+	IC->get(imposter_img_path);
+	GIFC->get(spinning_cat_gif_path);
+	VC->get(level1_background_video_path);
 	debug_log("Game state: change to START\n");
 	state = STATE::START;
 	al_start_timer(timer);
@@ -233,18 +316,53 @@ Game::game_update() {
 	SoundCenter *SC = SoundCenter::get_instance();
 	VideoCenter *VC = VideoCenter::get_instance();
 	static ALLEGRO_SAMPLE_INSTANCE *background = nullptr;
+	auto sync_input_state = [&]() {
+		memcpy(DC->prev_key_state, DC->key_state, sizeof(DC->key_state));
+		memcpy(DC->prev_mouse_state, DC->mouse_state, sizeof(DC->mouse_state));
+		memset(DC->mouse_pressed, false, sizeof(DC->mouse_pressed));
+	};
+	const bool settings_clicked = settings_button->update();
+	const bool pause_key_pressed =
+		state == STATE::LEVEL &&
+		DC->key_state[ALLEGRO_KEY_P] &&
+		!DC->prev_key_state[ALLEGRO_KEY_P];
+
+	if(settings_menu_open) {
+		if(volume_down_button->update())
+			SC->set_master_volume(SC->get_master_volume() - 0.1f);
+		if(volume_up_button->update())
+			SC->set_master_volume(SC->get_master_volume() + 0.1f);
+		if(exit_game_button->update())
+			return false;
+
+		const bool resume_clicked = resume_button->update();
+		if(settings_clicked || resume_clicked || pause_key_pressed) {
+			settings_menu_open = false;
+			SC->set_paused(false);
+			if(video_player) video_player->set_paused(false);
+			if(level_background_video)
+				level_background_video->set_paused(false);
+		}
+		sync_input_state();
+		return true;
+	}
+
+	if(settings_clicked || pause_key_pressed) {
+		settings_menu_open = true;
+		SC->set_paused(true);
+		if(video_player) video_player->set_paused(true);
+		if(level_background_video)
+			level_background_video->set_paused(true);
+		sync_input_state();
+		return true;
+	}
+
 	VC->update();
 
 	switch(state) {
 		case STATE::START: {
-			static bool level_loaded = false;
 			static bool starting = false;
 			static ALLEGRO_SAMPLE_INSTANCE *instance = nullptr;
-			if(!level_loaded) {
-				GAME_ASSERT(DC->level->switch_level(1), "failed to switch to level 1.");
-				level_loaded = true;
-			}
-
 			const bool enter_pressed =
 				DC->key_state[ALLEGRO_KEY_ENTER] &&
 				!DC->prev_key_state[ALLEGRO_KEY_ENTER];
@@ -259,8 +377,12 @@ Game::game_update() {
 				return false;
 
 			if(starting && !SC->is_playing(instance)) {
-				debug_log("<Game> state: change to LEVEL\n");
-				state = STATE::LEVEL;
+				if(start_music) {
+					al_stop_sample_instance(start_music);
+					start_music = nullptr;
+				}
+				debug_log("<Game> state: change to PREPARATION before level 1\n");
+				state = STATE::PREPARATION;
 			}
 			break;
 		} case STATE::LEVEL: {
@@ -270,14 +392,6 @@ Game::game_update() {
 				BGM_played = true;
 			}
 
-			if(DC->key_state[ALLEGRO_KEY_P] && !DC->prev_key_state[ALLEGRO_KEY_P]) {
-				SC->toggle_playing(background);
-				if(level_background_video)
-					level_background_video->set_paused(true);
-				debug_log("<Game> state: change to PAUSE\n");
-				state = STATE::PAUSE;
-				break;
-			}
 			if(DC->player->is_dead() || DC->player->is_insane()) {
 				SC->toggle_playing(background);
 				end_result = END_RESULT::LOSE;
@@ -302,9 +416,12 @@ Game::game_update() {
 		} case STATE::PREPARATION: {
 			if(DC->key_state[ALLEGRO_KEY_ENTER] &&
 				!DC->prev_key_state[ALLEGRO_KEY_ENTER]) {
+				const bool before_first_level =
+					DC->level->current_level() < 1;
 				GAME_ASSERT(DC->level->next_level(), "failed to switch to next level.");
 				DC->hero->init();
-				SC->toggle_playing(background);
+				if(!before_first_level)
+					SC->toggle_playing(background);
 				debug_log("<Game> state: change to LEVEL\n");
 				state = STATE::LEVEL;
 			}
@@ -320,15 +437,6 @@ Game::game_update() {
 					!DC->prev_key_state[ALLEGRO_KEY_ESCAPE]);
 			if(skip_video || video_player->is_finished())
 				finish_video();
-			break;
-		} case STATE::PAUSE: {
-			if(DC->key_state[ALLEGRO_KEY_P] && !DC->prev_key_state[ALLEGRO_KEY_P]) {
-				SC->toggle_playing(background);
-				if(level_background_video)
-					level_background_video->set_paused(false);
-				debug_log("<Game> state: change to LEVEL\n");
-				state = STATE::LEVEL;
-			}
 			break;
 		} case STATE::END: {
 			if(DC->key_state[ALLEGRO_KEY_ESCAPE] &&
@@ -350,8 +458,7 @@ Game::game_update() {
 		OC->update();
 	}
 	// game_update is finished. The states of current frame will be previous states of the next frame.
-	memcpy(DC->prev_key_state, DC->key_state, sizeof(DC->key_state));
-	memcpy(DC->prev_mouse_state, DC->mouse_state, sizeof(DC->mouse_state));
+	sync_input_state();
 	return true;
 }
 
@@ -370,32 +477,50 @@ Game::game_draw() {
 	al_clear_to_color(al_map_rgb(100, 100, 100));
 	if(state != STATE::END) {
 		// background
-		if(level_background_video &&
-			(state == STATE::LEVEL || state == STATE::PAUSE) &&
-			DC->level->current_level() == 1) {
+		if(level_background_video && state == STATE::LEVEL) {
 			level_background_video->draw(
 				0, 0,
-				DC->game_field_length,
-				DC->game_field_length);
+				DC->game_field_width,
+				DC->game_field_height);
 		} else {
-			al_draw_bitmap(background, 0, 0, 0);
+			al_draw_scaled_bitmap(
+				background,
+				0, 0,
+				al_get_bitmap_width(background),
+				al_get_bitmap_height(background),
+				0, 0,
+				DC->game_field_width,
+				DC->game_field_height,
+				0);
 		}
-		if(DC->game_field_length < DC->window_width)
-			al_draw_filled_rectangle(
-				DC->game_field_length, 0,
-				DC->window_width, DC->window_height,
-				al_map_rgb(100, 100, 100));
-		if(DC->game_field_length < DC->window_height)
-			al_draw_filled_rectangle(
-				0, DC->game_field_length,
-				DC->window_width, DC->window_height,
-				al_map_rgb(100, 100, 100));
 		// user interface
-		if(state == STATE::LEVEL || state == STATE::PAUSE) {
+		if(state == STATE::LEVEL) {
 			DC->level->draw();
 			ui->draw();
 			OC->draw();
 			DC->hero->draw();
+			const int safety_seconds =
+				DC->level->safety_seconds_remaining();
+			if(safety_seconds > 0) {
+				ALLEGRO_FONT *countdown_font =
+					FC->cascadia_mono[FontSize::LARGE];
+				al_draw_textf(
+					countdown_font,
+					al_map_rgba(0, 0, 0, 190),
+					DC->game_field_width / 2.0 + 3.0,
+					DC->game_field_height / 2.0 - 35.0 + 3.0,
+					ALLEGRO_ALIGN_CENTRE,
+					"%d",
+					safety_seconds);
+				al_draw_textf(
+					countdown_font,
+					al_map_rgb(120, 255, 210),
+					DC->game_field_width / 2.0,
+					DC->game_field_height / 2.0 - 35.0,
+					ALLEGRO_ALIGN_CENTRE,
+					"%d",
+					safety_seconds);
+			}
 		}
 	}
 	switch(state) {
@@ -446,18 +571,12 @@ Game::game_draw() {
 				}
 			}
 			start_button->draw();
-			al_draw_text(
-				FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
-				DC->window_width / 2., 450,
-				ALLEGRO_ALIGN_CENTRE, "ENTER / CLICK TO START");
-			al_draw_text(
-				FC->courier_new[FontSize::MEDIUM], al_map_rgb(210, 210, 210),
-				DC->window_width / 2., 485,
-				ALLEGRO_ALIGN_CENTRE, "ESC TO EXIT");
 			break;
 		} case STATE::LEVEL: {
 			break;
 		} case STATE::PREPARATION: {
+			const bool before_first_level =
+				DC->level->current_level() < 1;
 			al_draw_filled_rectangle(
 				0, 0, DC->window_width, DC->window_height,
 				al_map_rgba(0, 0, 0, 180));
@@ -465,14 +584,25 @@ Game::game_draw() {
 				FC->caviar_dreams[FontSize::LARGE], al_map_rgb(255, 220, 100),
 				DC->window_width / 2., 155,
 				ALLEGRO_ALIGN_CENTRE, "PREPARATION");
-			al_draw_textf(
-				FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
-				DC->window_width / 2., 250,
-				ALLEGRO_ALIGN_CENTRE, "LEVEL %d CLEARED", DC->level->current_level());
-			al_draw_textf(
-				FC->courier_new[FontSize::MEDIUM], al_map_rgb(200, 220, 255),
-				DC->window_width / 2., 295,
-				ALLEGRO_ALIGN_CENTRE, "NEXT: LEVEL %d", DC->level->current_level() + 1);
+			if(before_first_level) {
+				al_draw_text(
+					FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
+					DC->window_width / 2., 250,
+					ALLEGRO_ALIGN_CENTRE, "GET READY");
+				al_draw_text(
+					FC->courier_new[FontSize::MEDIUM], al_map_rgb(200, 220, 255),
+					DC->window_width / 2., 295,
+					ALLEGRO_ALIGN_CENTRE, "NEXT: LEVEL 1");
+			} else {
+				al_draw_textf(
+					FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
+					DC->window_width / 2., 250,
+					ALLEGRO_ALIGN_CENTRE, "LEVEL %d CLEARED", DC->level->current_level());
+				al_draw_textf(
+					FC->courier_new[FontSize::MEDIUM], al_map_rgb(200, 220, 255),
+					DC->window_width / 2., 295,
+					ALLEGRO_ALIGN_CENTRE, "NEXT: LEVEL %d", DC->level->current_level() + 1);
+			}
 			al_draw_text(
 				FC->courier_new[FontSize::MEDIUM], al_map_rgb(180, 180, 180),
 				DC->window_width / 2., 365,
@@ -497,14 +627,6 @@ Game::game_draw() {
 				DC->window_width - 15, DC->window_height - 30,
 				ALLEGRO_ALIGN_RIGHT, "ENTER / ESC TO SKIP");
 			break;
-		} case STATE::PAUSE: {
-			// game layout cover
-			al_draw_filled_rectangle(0, 0, DC->window_width, DC->window_height, al_map_rgba(50, 50, 50, 64));
-			al_draw_text(
-				FC->caviar_dreams[FontSize::LARGE], al_map_rgb(255, 255, 255),
-				DC->window_width/2., DC->window_height/2.,
-				ALLEGRO_ALIGN_CENTRE, "GAME PAUSED");
-			break;
 		} case STATE::END: {
 			al_clear_to_color(al_map_rgb(15, 15, 15));
 			const char *title = end_result == END_RESULT::WIN ? "YOU WIN" : "GAME OVER";
@@ -522,6 +644,32 @@ Game::game_draw() {
 			break;
 		}
 	}
+	if(settings_menu_open) {
+		al_draw_filled_rectangle(
+			0, 0, DC->window_width, DC->window_height,
+			al_map_rgba(10, 10, 18, 185));
+		al_draw_filled_rectangle(
+			195, 105, 605, 525,
+			al_map_rgba(25, 30, 45, 245));
+		al_draw_rectangle(
+			195, 105, 605, 525,
+			al_map_rgb(220, 230, 255), 3);
+		al_draw_text(
+			FC->caviar_dreams[FontSize::LARGE], al_map_rgb(255, 225, 120),
+			DC->window_width / 2., 135,
+			ALLEGRO_ALIGN_CENTRE, "SETTINGS");
+		al_draw_textf(
+			FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
+			DC->window_width / 2., 215,
+			ALLEGRO_ALIGN_CENTRE, "VOLUME: %d%%",
+			static_cast<int>(std::round(
+				SoundCenter::get_instance()->get_master_volume() * 100.0f)));
+		volume_down_button->draw();
+		volume_up_button->draw();
+		resume_button->draw();
+		exit_game_button->draw();
+	}
+	settings_button->draw();
 	// Scale the virtual canvas to the desktop without changing its resolution.
 	al_set_target_backbuffer(display);
 	al_clear_to_color(al_map_rgb(0, 0, 0));
@@ -563,28 +711,41 @@ Game::finish_video() {
 void
 Game::sync_level_background_video() {
 	DataCenter *DC = DataCenter::get_instance();
-	const bool should_play =
-		(state == STATE::LEVEL || state == STATE::PAUSE) &&
-		DC->level->current_level() == 1;
+	const bool is_level =
+		state == STATE::LEVEL &&
+		DC->level->current_level() >= 1;
+	const bool is_level_preparation =
+		state == STATE::PREPARATION &&
+		DC->level->current_level() >= 1;
 
-	if(should_play && !level_background_video) {
+	if(is_level && !level_background_video) {
 		level_background_video = VideoCenter::get_instance()->play(
 			level1_background_video_path,
 			al_get_default_mixer(),
 			true);
 		GAME_ASSERT(
 			level_background_video != nullptr,
-			"failed to play Level 1 background video.");
-		if(state == STATE::PAUSE)
-			level_background_video->set_paused(true);
-	} else if(!should_play && level_background_video) {
+			"failed to play level background video.");
+	} else if(is_level && level_background_video &&
+		level_background_video->is_paused()) {
+		level_background_video->set_paused(false);
+	} else if(is_level_preparation && level_background_video &&
+		!level_background_video->is_paused()) {
+		level_background_video->set_paused(true);
+	} else if(!is_level && !is_level_preparation && level_background_video) {
 		level_background_video->stop();
 		level_background_video = nullptr;
 	}
 }
 
 Game::~Game() {
+	if(start_music) al_stop_sample_instance(start_music);
 	delete start_button;
+	delete settings_button;
+	delete resume_button;
+	delete volume_down_button;
+	delete volume_up_button;
+	delete exit_game_button;
 	if(video_player) video_player->stop();
 	if(level_background_video) level_background_video->stop();
 	VideoCenter::get_instance()->clear();

@@ -9,13 +9,15 @@
 
 class Player;
 class Level;
-class Monster;
-class Tower;
-class Bullet;
 class Hero;
 class EnemyBullet;
 class AttackSource;
 class FlappyAttack;
+class TextBullet;
+class BouncingCatAttack;
+class BusAttack;
+class AncientMagicAttack;
+class ImposterAttack;
 
 /**
  * @brief Stores generic global data and relatively small data structures.
@@ -34,11 +36,8 @@ public:
 public:
 	double FPS;
 	int window_width, window_height;
-	/**
-	 * @brief The width and height of game area (not window size). That is, the region excludes menu region.
-	 * @details The game area is sticked to the top-left of the display window.
-	 */
-	int game_field_length;
+	/** @brief Size of the playable area. */
+	int game_field_width, game_field_height;
 	/**
 	 * @brief Stores the keyboard state whether a key is being pressed.
 	 * @details The states will be updated once a key is pressed, asynchronously with frame update.
@@ -63,6 +62,8 @@ public:
 	 * @see Game::execute()
 	 */
 	bool mouse_state[ALLEGRO_MOUSE_MAX_EXTRA_AXES];
+	/** @brief Latches mouse-button down events until the next game update. */
+	bool mouse_pressed[ALLEGRO_MOUSE_MAX_EXTRA_AXES];
 	/**
 	 * @brief Stores the state of every mouse button of the previous frame.
 	 * @details The state will be update every frame.
@@ -70,35 +71,21 @@ public:
 	 */
 	bool prev_mouse_state[ALLEGRO_MOUSE_MAX_EXTRA_AXES];
 public:
-	/**
-	 * @brief Stores the basic information that a player should have.
-	 * @details For a tower-defense game, coin and health point is enough to represent a player.
-	 * @see Player
-	 */
+	/** @brief Stores the player's HP and SAN state. */
 	Player *player;
 	/**
 	 * @brief Loads and stores the information of a level.
 	 * @see Level
 	 */
 	Level *level;
-	/**
-	 * @brief Raw list of Monster objects.
-	 * @see Monster
-	 */
-	std::vector<Monster*> monsters;
-	/**
-	 * @brief Raw list of Tower objects.
-	 * @see Tower
-	 */
-	std::vector<Tower*> towers;
-	/**
-	 * @brief Raw list of Bullet objects.
-	 * @see Bullet
-	 */
-	std::vector<Bullet*> towerBullets;
 	std::vector<EnemyBullet*> enemyBullets;
 	std::vector<AttackSource*> attackSources;
 	std::vector<FlappyAttack*> flappyAttacks;
+	std::vector<TextBullet*> textBullets;
+	std::vector<BouncingCatAttack*> catAttacks;
+	std::vector<BusAttack*> busAttacks;
+	std::vector<AncientMagicAttack*> ancientMagicAttacks;
+	std::vector<ImposterAttack*> imposterAttacks;
 	Hero *hero;
 private:
 	DataCenter();

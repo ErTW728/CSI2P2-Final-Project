@@ -16,14 +16,10 @@ public:
 	bool is_san_invincible() const { return san_invincible_counter > 0; }
 	int get_san_invincible_counter() const { return san_invincible_counter; }
 	int HP;
-	int coin;
 	int SAN;
 private:
 	int max_HP;
 	int max_SAN;
-	int coin_freq;
-	int coin_increase;
-	int coin_counter;
 	int san_invincible_counter;
 	static constexpr int san_invincible_frames = 30;
 };

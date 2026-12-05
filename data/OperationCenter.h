@@ -26,21 +26,23 @@ public:
 private:
 	OperationCenter();
 private:
-	void _update_monster();
-	void _update_tower();
-	void _update_towerBullet();
 	void _update_attackSource();
 	void _update_flappyAttack();
 	void _update_enemyBullet();
-	void _update_monster_towerBullet();
-	void _update_monster_player();
+	void _update_textBullet();
+	void _update_bouncingCatAttack();
+	void _update_busAttack();
+	void _update_ancientMagicAttack();
+	void _update_imposterAttack();
 private:
-	void _draw_monster();
-	void _draw_tower();
-	void _draw_towerBullet();
 	void _draw_attackSource();
 	void _draw_flappyAttack();
 	void _draw_enemyBullet();
+	void _draw_textBullet();
+	void _draw_bouncingCatAttack();
+	void _draw_busAttack();
+	void _draw_ancientMagicAttack();
+	void _draw_imposterAttack();
 };
 
 #endif

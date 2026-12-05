@@ -2,6 +2,7 @@
 #define GAME_H_INCLUDED
 
 #include <allegro5/allegro.h>
+#include <allegro5/allegro_audio.h>
 #include "UI.h"
 #include <string>
 
@@ -30,11 +31,10 @@ private:
 	 * @see Game::game_update()
 	 */
 	enum class STATE {
-		START, // -> LEVEL, VIDEO
-		LEVEL, // -> PAUSE, PREPARATION, END
+		START, // -> PREPARATION, VIDEO
+		LEVEL, // -> PREPARATION, END
 		PREPARATION, // -> LEVEL, VIDEO
 		VIDEO, // -> previous state
-		PAUSE, // -> LEVEL
 		END
 	};
 	enum class END_RESULT {
@@ -56,8 +56,15 @@ private:
 	ALLEGRO_EVENT_QUEUE *event_queue;
 	UI *ui;
 	Button *start_button;
+	Button *settings_button;
+	Button *resume_button;
+	Button *volume_down_button;
+	Button *volume_up_button;
+	Button *exit_game_button;
+	bool settings_menu_open;
 	VideoPlayer *video_player;
 	VideoPlayer *level_background_video;
+	ALLEGRO_SAMPLE_INSTANCE *start_music;
 	double render_scale;
 	double viewport_x;
 	double viewport_y;

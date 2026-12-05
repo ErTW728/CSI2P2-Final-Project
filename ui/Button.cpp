@@ -54,7 +54,7 @@ Button::update() {
 	DataCenter *DC = DataCenter::get_instance();
 	hovered = contains(DC->mouse);
 	pressed = hovered && DC->mouse_state[1];
-	clicked = hovered && DC->mouse_state[1] && !DC->prev_mouse_state[1];
+	clicked = hovered && DC->mouse_pressed[1];
 	return clicked;
 }
 

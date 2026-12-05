@@ -1,16 +1,12 @@
 #ifndef LEVEL_H_INCLUDED
 #define LEVEL_H_INCLUDED
 
-#include <vector>
-#include <utility>
-#include <tuple>
 #include <memory>
-#include "./shapes/Rectangle.h"
 #include "./levels/LevelScript.h"
 
 /**
  * @brief The class manages data of each level.
- * @details The class could load level with designated input file and record. The level itself will decide when to create next monster.
+ * @details Owns the active level script and switches between levels.
  * @see DataCenter::level
  */
 class Level
@@ -25,43 +21,13 @@ public:
 	void enter_preparation();
 	bool is_complete() const;
 	int elapsed_seconds() const;
+	int safety_seconds_remaining() const;
 	int current_level() const { return level; }
 	void update();
 	void draw();
-	bool is_onroad(const Rectangle &region);
-	Rectangle grid_to_region(const Point &grid) const;
-	const std::vector<Point> &get_road_path() const
-	{ return road_path; }
-	int remain_monsters() const {
-		int res = 0;
-		for(const int &i : num_of_monsters) res += i;
-		return res;
-	}
 private:
-	/**
-	 * @brief Stores the monster's attack route, whose Point is represented in grid format.
-	 */
-	std::vector<Point> road_path;
-	/**
-	 * @brief The index of current level.
-	 */
+	/** @brief The index of current level. */
 	int level;
-	/**
-	 * @brief Number of grid in x-direction.
-	 */
-	int grid_w;
-	/**
-	 * @brief Number of grid in y-direction.
-	 */
-	int grid_h;
-	/**
-	 * @brief Time remaining for the next monster to spawn.
-	 */
-	int monster_spawn_counter;
-	/**
-	 * @brief Number of each different type of monsters.
-	 */
-	std::vector<int> num_of_monsters;
 	/** @brief Event and attack script owned by the current level. */
 	std::unique_ptr<LevelScript> script;
 };

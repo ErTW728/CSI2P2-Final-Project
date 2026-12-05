@@ -60,7 +60,7 @@ public:
 	void draw() override;
 	bool hits(const Shape &target) const;
 	bool target_in_gap(const Shape &target) const;
-	bool is_outside(double field_length) const;
+	bool is_outside(double field_width, double field_height) const;
 	bool can_damage() const { return damage_counter == 0; }
 	void register_damage();
 

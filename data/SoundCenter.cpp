@@ -1,5 +1,6 @@
 #include "SoundCenter.h"
 #include "../Utils.h"
+#include <algorithm>
 
 using namespace std;
 
@@ -9,7 +10,9 @@ namespace SoundSetting {
 	constexpr int UPDATE_PERIOD = 60;
 }
 
-SoundCenter::SoundCenter () : update_period{SoundSetting::UPDATE_PERIOD} {}
+SoundCenter::SoundCenter () :
+	update_period{SoundSetting::UPDATE_PERIOD},
+	master_volume{1.0f} {}
 
 SoundCenter::~SoundCenter() {
 	for(auto &[path, sample_pair] : samples) {
@@ -29,6 +32,8 @@ SoundCenter::init() {
 	res &= al_restore_default_mixer();
 	res &= al_reserve_samples(SoundSetting::RESERVED_SAMPLES);
 	res &= (al_get_default_mixer() != nullptr);
+	if(al_get_default_mixer())
+		res &= al_set_mixer_gain(al_get_default_mixer(), master_volume);
 	return res;
 }
 
@@ -81,6 +86,15 @@ SoundCenter::erase_sample(const std::string &path) {
 	return true;
 }
 
+bool
+SoundCenter::preload(const std::string &path) {
+	if(samples.find(path) != samples.end()) return true;
+	ALLEGRO_SAMPLE *sample = al_load_sample(path.c_str());
+	if(!sample) return false;
+	samples.insert({path, {sample, {}}});
+	return true;
+}
+
 /**
  * @brief Play an audio.
  * @param path the audio file path.
@@ -92,9 +106,8 @@ ALLEGRO_SAMPLE_INSTANCE*
 SoundCenter::play(const string &path, ALLEGRO_PLAYMODE mode) {
 	auto it = samples.find(path);
 	if(it == samples.end()) {
-		ALLEGRO_SAMPLE *sample = al_load_sample(path.c_str());
-		GAME_ASSERT(sample != nullptr, "cannot find sample: %s.", path.c_str());
-		it = samples.insert({path, {sample, {}}}).first;
+		GAME_ASSERT(preload(path), "cannot find sample: %s.", path.c_str());
+		it = samples.find(path);
 	}
 	auto &[sample, insts] = it->second;
 	ALLEGRO_SAMPLE_INSTANCE *instance = al_create_sample_instance(sample);
@@ -126,4 +139,17 @@ SoundCenter::toggle_playing(ALLEGRO_SAMPLE_INSTANCE *inst) {
 		// As the sample stops, allegro will automatically reset the play position to 0. We need to set it back to be able to resume.
 		al_set_sample_instance_position(inst, pos);
 	} else al_play_sample_instance(inst);
+}
+
+void
+SoundCenter::set_master_volume(float volume) {
+	master_volume = std::clamp(volume, 0.0f, 1.0f);
+	if(al_get_default_mixer())
+		al_set_mixer_gain(al_get_default_mixer(), master_volume);
+}
+
+void
+SoundCenter::set_paused(bool paused) {
+	if(al_get_default_mixer())
+		al_set_mixer_playing(al_get_default_mixer(), !paused);
 }

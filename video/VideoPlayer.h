@@ -23,6 +23,7 @@ public:
 
 	bool is_open() const { return video != nullptr; }
 	bool is_playing() const;
+	bool is_paused() const { return paused; }
 	bool is_finished() const;
 
 private:

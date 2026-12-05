@@ -2,7 +2,7 @@ OUT := game
 CC := g++
 
 CXXFLAGS := -Wall -std=c++17 -O2
-SOURCE := $(wildcard *.cpp */*.cpp)
+SOURCE := $(filter-out monsters/%.cpp towers/%.cpp,$(wildcard *.cpp */*.cpp))
 OBJ := $(patsubst %.cpp, %.o, $(notdir $(SOURCE)))
 RM_OBJ := 
 RM_OUT := 

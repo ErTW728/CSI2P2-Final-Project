@@ -18,6 +18,7 @@ public:
 	void exit();
 	bool is_complete() const;
 	int elapsed_seconds() const;
+	int safety_seconds_remaining() const;
 
 	static std::unique_ptr<LevelScript> create(int level);
 
@@ -34,6 +35,7 @@ private:
 	double duration_seconds_;
 	int duration_frames_;
 	int elapsed_frames_;
+	int safety_frames_remaining_;
 	bool active_;
 };
 

@@ -23,9 +23,13 @@ public:
 	bool init();
 	void update();
 	bool erase_sample(const std::string &path);
+	bool preload(const std::string &path);
 	ALLEGRO_SAMPLE_INSTANCE *play(const std::string &path, ALLEGRO_PLAYMODE mode);
 	bool is_playing(const ALLEGRO_SAMPLE_INSTANCE *const inst);
 	void toggle_playing(ALLEGRO_SAMPLE_INSTANCE *inst);
+	void set_master_volume(float volume);
+	float get_master_volume() const { return master_volume; }
+	void set_paused(bool paused);
 private:
 	SoundCenter();
 	/**
@@ -38,6 +42,7 @@ private:
 	 * @brief Sound update period.
 	 */
 	int update_period;
+	float master_volume;
 };
 
 #endif
