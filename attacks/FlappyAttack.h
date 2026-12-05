@@ -4,6 +4,8 @@
 #include "../Object.h"
 #include "../shapes/Point.h"
 #include <array>
+#include <string>
+#include <allegro5/bitmap.h>
 
 /**
  * @brief A rectangle that may be rotated around its center.
@@ -50,7 +52,9 @@ public:
 		const Point &velocity,
 		double angle_degrees,
 		int damage,
-		int damage_cooldown_frames = 30);
+		int damage_cooldown_frames = 30,
+		const std::string &first_image_path = "",
+		const std::string &second_image_path = "");
 
 	void update(double fps);
 	void draw() override;
@@ -91,6 +95,7 @@ private:
 	int damage;
 	int damage_cooldown_frames;
 	int damage_counter;
+	std::array<ALLEGRO_BITMAP*, 2> images;
 	std::array<RotatedHitbox, 2> attack_hitboxes;
 	RotatedHitbox gap_hitbox;
 };

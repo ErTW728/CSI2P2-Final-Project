@@ -6,8 +6,6 @@
 #include "towers/Bullet.h"
 #include "bullets/EnemyBullet.h"
 #include "bullets/AttackSource.h"
-#include "bullets/AttackPattern.h"
-#include "bullets/BulletSpec.h"
 #include "attacks/FlappyAttack.h"
 #include "data/DataCenter.h"
 #include <allegro5/allegro_primitives.h>
@@ -33,6 +31,7 @@ Level::init() {
 	grid_w = -1;
 	grid_h = -1;
 	monster_spawn_counter = 0;
+	script.reset();
 }
 
 /**
@@ -79,36 +78,9 @@ Level::load_level(int lvl) {
 		road_path.emplace_back(w, h);
 	}
 
-	// Default invisible source. Future levels can replace this with visible
-	// JPG/GIF sources or additional attack patterns.
-	Point source_position{DC->game_field_length / 2.0, 10.0};
-	BulletSpec bullet_spec{
-		source_position,
-		EnemyAttackType::AIMED,
-		EnemyBulletAppearance::RED_CIRCLE,
-		180,
-		10,
-		8};
-	AttackPattern *attack_pattern = new AttackPattern{
-		AttackPatternType::AIMED,
-		bullet_spec,
-		static_cast<int>(DC->FPS)};
-	DC->attackSources.emplace_back(new AttackSource{
-		source_position,
-		20, 20,
-		attack_pattern,
-		10});
-	if(lvl == 1) {
-		DC->flappyAttacks.emplace_back(new FlappyAttack{
-			Point{DC->game_field_length + 20.0, DC->game_field_length / 2.0},
-			static_cast<double>(DC->game_field_length),
-			40,
-			160,
-			0,
-			Point{-90.0, 0.0},
-			90,
-			20});
-	}
+	script = LevelScript::create(lvl);
+	GAME_ASSERT(script != nullptr, "cannot create level script.");
+	script->enter();
 	debug_log("<Level> load level %d.\n", lvl);
 }
 
@@ -120,6 +92,10 @@ Level::switch_level(int lvl) {
 	}
 
 	DataCenter *DC = DataCenter::get_instance();
+	if(script) {
+		script->exit();
+		script.reset();
+	}
 	for(Monster *monster : DC->monsters) delete monster;
 	DC->monsters.clear();
 	for(Tower *tower : DC->towers) delete tower;
@@ -151,6 +127,10 @@ Level::has_next_level() const {
 void
 Level::enter_preparation() {
 	DataCenter *DC = DataCenter::get_instance();
+	if(script) {
+		script->exit();
+		script.reset();
+	}
 	for(Monster *monster : DC->monsters) delete monster;
 	DC->monsters.clear();
 	for(Tower *tower : DC->towers) delete tower;
@@ -168,11 +148,22 @@ Level::enter_preparation() {
 	debug_log("<Level> entered preparation after level %d.\n", level);
 }
 
+bool
+Level::is_complete() const {
+	return script && script->is_complete();
+}
+
+int
+Level::elapsed_seconds() const {
+	return script ? script->elapsed_seconds() : 0;
+}
+
 /**
  * @brief Updates monster_spawn_counter and create monster if needed.
 */
 void
 Level::update() {
+	if(script) script->update();
 	if(monster_spawn_counter) {
 		monster_spawn_counter--;
 		return;
@@ -199,6 +190,7 @@ Level::draw() {
 		int y2 = y1 + LevelSetting::grid_size[grid_index];
 		al_draw_filled_rectangle(x1, y1, x2, y2, al_map_rgb(255, 244, 173));
 	}
+	if(script) script->draw();
 }
 
 bool

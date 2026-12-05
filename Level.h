@@ -4,7 +4,9 @@
 #include <vector>
 #include <utility>
 #include <tuple>
+#include <memory>
 #include "./shapes/Rectangle.h"
+#include "./levels/LevelScript.h"
 
 /**
  * @brief The class manages data of each level.
@@ -21,6 +23,8 @@ public:
 	bool next_level();
 	bool has_next_level() const;
 	void enter_preparation();
+	bool is_complete() const;
+	int elapsed_seconds() const;
 	int current_level() const { return level; }
 	void update();
 	void draw();
@@ -58,6 +62,8 @@ private:
 	 * @brief Number of each different type of monsters.
 	 */
 	std::vector<int> num_of_monsters;
+	/** @brief Event and attack script owned by the current level. */
+	std::unique_ptr<LevelScript> script;
 };
 
 #endif

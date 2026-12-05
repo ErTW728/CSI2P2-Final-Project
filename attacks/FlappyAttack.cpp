@@ -1,4 +1,5 @@
 #include "FlappyAttack.h"
+#include "../data/ImageCenter.h"
 #include "../shapes/Circle.h"
 #include "../shapes/Rectangle.h"
 #include <algorithm>
@@ -54,6 +55,33 @@ namespace {
 			al_draw_filled_polygon(vertices, 4, color);
 		else
 			al_draw_polygon(vertices, 4, ALLEGRO_LINE_JOIN_ROUND, color, 2, 2);
+	}
+
+	bool draw_hitbox_image(
+		const RotatedHitbox &hitbox,
+		ALLEGRO_BITMAP *image
+	) {
+		if(!image || hitbox.get_length() <= 0 || hitbox.get_width() <= 0)
+			return false;
+		const double image_width = al_get_bitmap_width(image);
+		const double image_height = al_get_bitmap_height(image);
+		if(image_width <= 0 || image_height <= 0) return false;
+
+		const Point &center = hitbox.get_position();
+		const double scale = std::min(
+			hitbox.get_length() / image_width,
+			hitbox.get_width() / image_height);
+		al_draw_scaled_rotated_bitmap(
+			image,
+			image_width / 2.0,
+			image_height / 2.0,
+			center.x,
+			center.y,
+			scale,
+			scale,
+			hitbox.get_angle_radians(),
+			0);
+		return true;
 	}
 }
 
@@ -142,7 +170,9 @@ FlappyAttack::FlappyAttack(
 	const Point &velocity,
 	double angle_degrees,
 	int damage,
-	int damage_cooldown_frames
+	int damage_cooldown_frames,
+	const std::string &first_image_path,
+	const std::string &second_image_path
 ) :
 	position(position),
 	velocity(velocity),
@@ -153,7 +183,15 @@ FlappyAttack::FlappyAttack(
 	angle_radians(angle_degrees * pi / 180.0),
 	damage(std::max(0, damage)),
 	damage_cooldown_frames(std::max(0, damage_cooldown_frames)),
-	damage_counter(0) {
+	damage_counter(0),
+	images{nullptr, nullptr} {
+	ImageCenter *IC = ImageCenter::get_instance();
+	const int previous_bitmap_flags = al_get_new_bitmap_flags();
+	al_set_new_bitmap_flags(
+		previous_bitmap_flags | ALLEGRO_MIN_LINEAR | ALLEGRO_MAG_LINEAR);
+	if(!first_image_path.empty()) images[0] = IC->get(first_image_path);
+	if(!second_image_path.empty()) images[1] = IC->get(second_image_path);
+	al_set_new_bitmap_flags(previous_bitmap_flags);
 	rebuild_hitboxes();
 }
 
@@ -168,9 +206,13 @@ FlappyAttack::update(double fps) {
 
 void
 FlappyAttack::draw() {
-	for(const RotatedHitbox &hitbox : attack_hitboxes)
-		draw_hitbox(hitbox, al_map_rgba(220, 40, 40, 190), true);
-	draw_hitbox(gap_hitbox, al_map_rgba(80, 255, 120, 190), false);
+	for(size_t i = 0; i < attack_hitboxes.size(); ++i) {
+		if(!draw_hitbox_image(attack_hitboxes[i], images[i]))
+			draw_hitbox(
+				attack_hitboxes[i],
+				al_map_rgba(220, 40, 40, 190),
+				true);
+	}
 }
 
 bool

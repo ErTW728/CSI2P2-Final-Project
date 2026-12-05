@@ -285,7 +285,7 @@ Game::game_update() {
 				state = STATE::END;
 				break;
 			}
-			if(DC->level->remain_monsters() == 0 && DC->monsters.size() == 0) {
+			if(DC->level->is_complete()) {
 				SC->toggle_playing(background);
 				if(DC->level->has_next_level()) {
 					DC->level->enter_preparation();
@@ -303,6 +303,7 @@ Game::game_update() {
 			if(DC->key_state[ALLEGRO_KEY_ENTER] &&
 				!DC->prev_key_state[ALLEGRO_KEY_ENTER]) {
 				GAME_ASSERT(DC->level->next_level(), "failed to switch to next level.");
+				DC->hero->init();
 				SC->toggle_playing(background);
 				debug_log("<Game> state: change to LEVEL\n");
 				state = STATE::LEVEL;
