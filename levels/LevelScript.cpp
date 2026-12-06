@@ -3,6 +3,8 @@
 #include "Level2.h"
 #include "Level3.h"
 #include "Level4.h"
+#include "CustomLevelScript.h"
+#include "LevelDesignConfig.h"
 #include "../data/DataCenter.h"
 #include <cmath>
 
@@ -78,11 +80,24 @@ LevelScript::at_second(double seconds) const {
 
 std::unique_ptr<LevelScript>
 LevelScript::create(int level) {
+	const auto &config = LevelDesignConfig::instance();
+	if(level >= 1 && level <= 4 &&
+		config.has_built_in_override(level))
+		return std::make_unique<CustomLevelScript>(
+			config.editable_level(static_cast<std::size_t>(level - 1)));
+
 	switch(level) {
 		case 1: return std::make_unique<Level1>();
 		case 2: return std::make_unique<Level2>();
 		case 3: return std::make_unique<Level3>();
 		case 4: return std::make_unique<Level4>();
-		default: return nullptr;
+		default: {
+			const int custom_index = level - 5;
+			if(custom_index < 0 ||
+				static_cast<std::size_t>(custom_index) >= config.level_count())
+				return nullptr;
+			return std::make_unique<CustomLevelScript>(
+				config.level(static_cast<std::size_t>(custom_index)));
+		}
 	}
 }

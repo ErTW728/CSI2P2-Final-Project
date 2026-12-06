@@ -10,11 +10,18 @@
 #include "attacks/ImposterAttack.h"
 #include "data/DataCenter.h"
 #include "Player.h"
+#include "levels/LevelDesignConfig.h"
 
 // fixed settings
 namespace LevelSetting {
-	constexpr int level_count = 4;
+	constexpr int built_in_level_count = 4;
 };
+
+int
+Level::total_level_count() const {
+	return LevelSetting::built_in_level_count + static_cast<int>(
+		LevelDesignConfig::instance().level_count());
+}
 
 void
 Level::init() {
@@ -30,7 +37,7 @@ Level::init() {
 void
 Level::load_level(int lvl) {
 	GAME_ASSERT(
-		lvl >= 1 && lvl <= LevelSetting::level_count,
+		lvl >= 1 && lvl <= total_level_count(),
 		"level index out of range.");
 
 	level = lvl;
@@ -50,7 +57,7 @@ Level::load_level(int lvl) {
 
 bool
 Level::switch_level(int lvl) {
-	if(lvl < 1 || lvl > LevelSetting::level_count) {
+	if(lvl < 1 || lvl > total_level_count()) {
 		debug_log("<Level> cannot switch to invalid level %d.\n", lvl);
 		return false;
 	}
@@ -89,7 +96,7 @@ Level::next_level() {
 
 bool
 Level::has_next_level() const {
-	return level >= 1 && level < LevelSetting::level_count;
+	return level >= 1 && level < total_level_count();
 }
 
 void

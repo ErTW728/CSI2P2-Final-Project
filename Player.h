@@ -11,6 +11,7 @@ public:
 	static constexpr int past_exam_cost = 2;
 	static constexpr int max_past_exams = 3;
 	static constexpr int winning_score = 60;
+	static constexpr int max_san_damage_reduction_percent = 50;
 
 	Player();
 	void reset();
@@ -28,6 +29,7 @@ public:
 	bool controls_inverted() const;
 	int get_max_HP() const { return max_HP; }
 	int get_max_SAN() const { return max_SAN; }
+	int get_san_damage_reduction_percent() const;
 	int get_time_tokens() const { return time_tokens; }
 	int get_past_exams() const { return past_exams; }
 	bool is_dead() const { return HP <= 0; }
@@ -46,6 +48,7 @@ public:
 	int SAN;
 private:
 	bool use_past_exam_for_damage();
+	int calculate_san_damage(int base_damage) const;
 
 	int max_HP;
 	int max_SAN;

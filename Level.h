@@ -20,6 +20,7 @@ public:
 	bool has_next_level() const;
 	void enter_preparation();
 	bool is_complete() const;
+	int total_level_count() const;
 	int elapsed_seconds() const;
 	int safety_seconds_remaining() const;
 	int current_level() const { return level; }

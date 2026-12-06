@@ -4,6 +4,7 @@
 #include <allegro5/allegro_primitives.h>
 #include <allegro5/allegro_ttf.h>
 #include "Player.h"
+#include "ui/SharpTextRedirect.h"
 
 void
 UI::init() {
@@ -73,4 +74,9 @@ UI::draw() {
 		DC->player->get_time_tokens(),
 		DC->player->get_past_exams(),
 		Player::max_past_exams);
+	al_draw_textf(
+		FC->courier_new[FontSize::SMALL], al_map_rgb(150, 225, 255),
+		10, san_bar_y + san_bar_height + 28,
+		ALLEGRO_ALIGN_LEFT, "SAN RESIST: %d%%",
+		DC->player->get_san_damage_reduction_percent());
 }

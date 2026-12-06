@@ -8,6 +8,7 @@
 
 class VideoPlayer;
 class Button;
+class LevelDesignerPage;
 struct ALGIF_ANIMATION;
 
 /**
@@ -32,6 +33,7 @@ private:
 	 */
 	enum class STATE {
 		START, // -> PREPARATION, VIDEO
+		LEVEL_DESIGNER, // -> START
 		LEVEL, // -> PREPARATION, END
 		PREPARATION, // -> LEVEL, VIDEO
 		VIDEO, // -> previous state
@@ -57,6 +59,7 @@ private:
 	ALLEGRO_EVENT_QUEUE *event_queue;
 	UI *ui;
 	Button *start_button;
+	Button *level_designer_button;
 	Button *settings_button;
 	Button *resume_button;
 	Button *volume_down_button;
@@ -66,6 +69,7 @@ private:
 	Button *buy_exam_button;
 	Button *next_level_button;
 	Button *restart_button;
+	LevelDesignerPage *level_designer_page;
 	bool settings_menu_open;
 	VideoPlayer *video_player;
 	VideoPlayer *level_background_video;

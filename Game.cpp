@@ -9,7 +9,9 @@
 #include "data/VideoCenter.h"
 #include "Player.h"
 #include "Level.h"
+#include "levels/LevelDesignerPage.h"
 #include "ui/Button.h"
+#include "ui/SharpTextRedirect.h"
 #include "video/VideoPlayer.h"
 #include "attacks/BulletSound.h"
 #include <allegro5/allegro_primitives.h>
@@ -124,6 +126,7 @@ Game::Game(bool testMode) {
 	start_background = nullptr;
 	start_title_gif = nullptr;
 	start_button = nullptr;
+	level_designer_button = nullptr;
 	settings_button = nullptr;
 	resume_button = nullptr;
 	volume_down_button = nullptr;
@@ -133,6 +136,7 @@ Game::Game(bool testMode) {
 	buy_exam_button = nullptr;
 	next_level_button = nullptr;
 	restart_button = nullptr;
+	level_designer_page = nullptr;
 	settings_menu_open = false;
 	video_player = nullptr;
 	level_background_video = nullptr;
@@ -246,6 +250,19 @@ Game::game_init() {
 		FC->caviar_dreams[FontSize::LARGE],
 		start_button_colors};
 	start_button->set_border_thickness(3);
+	ButtonColors designer_colors = start_button_colors;
+	designer_colors.normal = al_map_rgb(35, 70, 105);
+	designer_colors.hover = al_map_rgb(55, 120, 175);
+	designer_colors.pressed = al_map_rgb(30, 55, 85);
+	designer_colors.border = al_map_rgb(170, 220, 255);
+	level_designer_button = new Button{
+		Point{DC->window_width / 2.0, 460.0},
+		270, 52,
+		ButtonShape::RECTANGLE,
+		"LEVEL DESIGNER",
+		FC->courier_new[FontSize::MEDIUM],
+		designer_colors};
+	level_designer_page = new LevelDesignerPage{};
 
 	ButtonColors settings_colors;
 	settings_colors.normal = al_map_rgb(35, 35, 45);
@@ -419,6 +436,13 @@ Game::game_update() {
 				DC->key_state[ALLEGRO_KEY_ENTER] &&
 				!DC->prev_key_state[ALLEGRO_KEY_ENTER];
 			const bool start_clicked = start_button->update();
+			const bool designer_clicked = level_designer_button->update();
+
+			if(!starting && designer_clicked) {
+				state = STATE::LEVEL_DESIGNER;
+				debug_log("<Game> state: change to LEVEL_DESIGNER\n");
+				break;
+			}
 
 			if(!starting && (enter_pressed || start_clicked)) {
 				instance = SC->play(game_start_sound_path, ALLEGRO_PLAYMODE_ONCE);
@@ -435,6 +459,12 @@ Game::game_update() {
 				}
 				debug_log("<Game> state: change to PREPARATION before level 1\n");
 				state = STATE::PREPARATION;
+			}
+			break;
+		} case STATE::LEVEL_DESIGNER: {
+			if(level_designer_page->update()) {
+				state = STATE::START;
+				debug_log("<Game> state: change to START\n");
 			}
 			break;
 		} case STATE::LEVEL: {
@@ -547,7 +577,7 @@ Game::game_update() {
 		}
 	}
 	sync_level_background_video();
-	if(state == STATE::START) {
+	if(state == STATE::START || state == STATE::LEVEL_DESIGNER) {
 		SC->update();
 	} else if(state == STATE::LEVEL) {
 		DC->player->update();
@@ -571,6 +601,12 @@ Game::game_draw() {
 	DataCenter *DC = DataCenter::get_instance();
 	OperationCenter *OC = OperationCenter::get_instance();
 	FontCenter *FC = FontCenter::get_instance();
+	SharpTextRenderer::begin_frame(
+		render_scale,
+		viewport_x,
+		viewport_y,
+		DC->window_width,
+		DC->window_height);
 
 	// Draw the game at its original 800x600 virtual resolution.
 	al_set_target_bitmap(virtual_canvas);
@@ -673,6 +709,10 @@ Game::game_draw() {
 				}
 			}
 			start_button->draw();
+			level_designer_button->draw();
+			break;
+		} case STATE::LEVEL_DESIGNER: {
+			level_designer_page->draw();
 			break;
 		} case STATE::LEVEL: {
 			break;
@@ -757,7 +797,7 @@ Game::game_draw() {
 				? "YOU WIN"
 				: san_lost ? "SAN COLLAPSE" : "NOT ENOUGH SCORE";
 			const char *reason = won
-				? "YOU SURVIVED FOUR LEVELS WITH ENOUGH SCORE"
+				? "YOU SURVIVED ALL LEVELS WITH ENOUGH SCORE"
 				: san_lost
 					? "SAN REACHED 0"
 					: "FINAL SCORE MUST BE AT LEAST 60";
@@ -801,6 +841,8 @@ Game::game_draw() {
 		}
 	}
 	if(settings_menu_open) {
+		// The settings overlay replaces the underlying page text for this frame.
+		SharpTextRenderer::clear();
 		al_draw_filled_rectangle(
 			0, 0, DC->window_width, DC->window_height,
 			al_map_rgba(10, 10, 18, 185));
@@ -837,6 +879,7 @@ Game::game_draw() {
 		DC->window_width * render_scale,
 		DC->window_height * render_scale,
 		0);
+	SharpTextRenderer::flush();
 	al_flip_display();
 }
 
@@ -989,6 +1032,8 @@ Game::~Game() {
 	if(start_music) al_stop_sample_instance(start_music);
 	if(level_music) al_stop_sample_instance(level_music);
 	delete start_button;
+	delete level_designer_button;
+	delete level_designer_page;
 	delete settings_button;
 	delete resume_button;
 	delete volume_down_button;

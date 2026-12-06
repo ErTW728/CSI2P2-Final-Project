@@ -3,6 +3,7 @@
 #include "../shapes/Rectangle.h"
 #include "../Utils.h"
 #include <algorithm>
+#include "../ui/SharpTextRedirect.h"
 #include <cmath>
 
 TextBullet::TextBullet(

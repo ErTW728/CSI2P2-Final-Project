@@ -37,8 +37,24 @@ Player::emotional_damage(int damage) {
 		exam_invincible_counter > 0)
 		return;
 	if(use_past_exam_for_damage()) return;
-	lose_san(damage);
+	lose_san(calculate_san_damage(damage));
 	san_invincible_counter = san_invincible_frames;
+}
+
+int
+Player::get_san_damage_reduction_percent() const {
+	if(max_HP <= 0) return 0;
+	const int score = std::clamp(HP, 0, max_HP);
+	return score * max_san_damage_reduction_percent / max_HP;
+}
+
+int
+Player::calculate_san_damage(int base_damage) const {
+	if(base_damage <= 0) return 0;
+	const int remaining_percent =
+		100 - get_san_damage_reduction_percent();
+	// Round upward so a successful hit always deals at least 1 SAN damage.
+	return std::max(1, (base_damage * remaining_percent + 99) / 100);
 }
 
 bool

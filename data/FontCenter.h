@@ -3,6 +3,8 @@
 
 #include <array>
 #include <map>
+#include <string>
+#include <utility>
 #include <allegro5/allegro_font.h>
 
 // fixed settings
@@ -28,12 +30,15 @@ public:
 	}
 	~FontCenter();
 	void init();
+	ALLEGRO_FONT *get_scaled_font(ALLEGRO_FONT *base_font, double scale);
 public:
 	std::map<int, ALLEGRO_FONT*> caviar_dreams;
 	std::map<int, ALLEGRO_FONT*> courier_new;
 	std::map<int, ALLEGRO_FONT*> cascadia_mono;
 private:
 	FontCenter() {}
+	std::map<ALLEGRO_FONT*, std::pair<std::string, int>> font_sources;
+	std::map<std::pair<std::string, int>, ALLEGRO_FONT*> scaled_fonts;
 };
 
 #endif

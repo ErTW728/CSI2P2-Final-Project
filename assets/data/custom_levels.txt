@@ -1,0 +1,2 @@
+LEVEL_DESIGN_CONFIG 1
+# Custom levels are played after the four built-in levels.

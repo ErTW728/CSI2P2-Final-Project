@@ -6,6 +6,7 @@
 #include "../Utils.h"
 #include "BulletSound.h"
 #include <algorithm>
+#include "../ui/SharpTextRedirect.h"
 #include <cmath>
 #include <utility>
 

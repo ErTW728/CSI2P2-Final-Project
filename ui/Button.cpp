@@ -4,6 +4,7 @@
 #include "../shapes/Rectangle.h"
 #include <algorithm>
 #include <allegro5/allegro_primitives.h>
+#include "SharpTextRedirect.h"
 
 ButtonColors::ButtonColors() :
 	normal(al_map_rgb(70, 70, 70)),
