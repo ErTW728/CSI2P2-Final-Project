@@ -28,7 +28,10 @@ TextBullet::TextBullet(
 	movement(movement),
 	random_engine(std::random_device{}()),
 	visual_width(0),
-	visual_height(0) {
+	visual_height(0),
+	remaining_target_distance(0),
+	expire_at_target(false),
+	target_reached(false) {
 	GAME_ASSERT(font != nullptr, "TextBullet font is null.");
 	visual_width = al_get_text_width(font, text.c_str());
 	visual_height = al_get_font_line_height(font);
@@ -43,6 +46,7 @@ TextBullet::TextBullet(
 	const double dx = target.x - start.x;
 	const double dy = target.y - start.y;
 	const double distance = std::sqrt(dx * dx + dy * dy);
+	remaining_target_distance = distance;
 	if(distance == 0) {
 		vy = speed;
 	} else {
@@ -64,8 +68,25 @@ TextBullet::update() {
 			vy = vy / speed * maximum_speed;
 		}
 	}
-	shape->update_center_x(shape->center_x() + vx / DC->FPS);
-	shape->update_center_y(shape->center_y() + vy / DC->FPS);
+	const double frame_vx = vx / DC->FPS;
+	const double frame_vy = vy / DC->FPS;
+	if(expire_at_target) {
+		const double frame_distance = std::sqrt(
+			frame_vx * frame_vx + frame_vy * frame_vy);
+		if(frame_distance >= remaining_target_distance) {
+			const double ratio = frame_distance > 0
+				? remaining_target_distance / frame_distance
+				: 0.0;
+			shape->update_center_x(shape->center_x() + frame_vx * ratio);
+			shape->update_center_y(shape->center_y() + frame_vy * ratio);
+			remaining_target_distance = 0;
+			target_reached = true;
+			return;
+		}
+		remaining_target_distance -= frame_distance;
+	}
+	shape->update_center_x(shape->center_x() + frame_vx);
+	shape->update_center_y(shape->center_y() + frame_vy);
 }
 
 void
@@ -81,6 +102,7 @@ TextBullet::draw() {
 
 bool
 TextBullet::is_outside() const {
+	if(target_reached) return true;
 	DataCenter *DC = DataCenter::get_instance();
 	const double margin_x = visual_width / 2.0;
 	const double margin_y = visual_height / 2.0;

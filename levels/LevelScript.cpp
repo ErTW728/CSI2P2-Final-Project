@@ -1,8 +1,4 @@
 #include "LevelScript.h"
-#include "Level1.h"
-#include "Level2.h"
-#include "Level3.h"
-#include "Level4.h"
 #include "CustomLevelScript.h"
 #include "LevelDesignConfig.h"
 #include "../data/DataCenter.h"
@@ -57,6 +53,13 @@ LevelScript::is_complete() const {
 		elapsed_frames_ >= duration_frames_;
 }
 
+void
+LevelScript::skip_to_end() {
+	if(!active_) return;
+	safety_frames_remaining_ = 0;
+	elapsed_frames_ = duration_frames_;
+}
+
 int
 LevelScript::elapsed_seconds() const {
 	return static_cast<int>(
@@ -80,24 +83,7 @@ LevelScript::at_second(double seconds) const {
 
 std::unique_ptr<LevelScript>
 LevelScript::create(int level) {
-	const auto &config = LevelDesignConfig::instance();
-	if(level >= 1 && level <= 4 &&
-		config.has_built_in_override(level))
-		return std::make_unique<CustomLevelScript>(
-			config.editable_level(static_cast<std::size_t>(level - 1)));
-
-	switch(level) {
-		case 1: return std::make_unique<Level1>();
-		case 2: return std::make_unique<Level2>();
-		case 3: return std::make_unique<Level3>();
-		case 4: return std::make_unique<Level4>();
-		default: {
-			const int custom_index = level - 5;
-			if(custom_index < 0 ||
-				static_cast<std::size_t>(custom_index) >= config.level_count())
-				return nullptr;
-			return std::make_unique<CustomLevelScript>(
-				config.level(static_cast<std::size_t>(custom_index)));
-		}
-	}
+	if(level < 1) return nullptr;
+	return std::make_unique<CustomLevelScript>(
+		LevelDesignConfig::generate_procedural_level(level));
 }

@@ -17,6 +17,7 @@ public:
 	void draw();
 	void exit();
 	bool is_complete() const;
+	void skip_to_end();
 	int elapsed_seconds() const;
 	int safety_seconds_remaining() const;
 

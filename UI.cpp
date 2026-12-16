@@ -1,7 +1,6 @@
 #include "UI.h"
 #include "data/DataCenter.h"
 #include "data/FontCenter.h"
-#include <allegro5/allegro_primitives.h>
 #include <allegro5/allegro_ttf.h>
 #include "Player.h"
 #include "ui/SharpTextRedirect.h"
@@ -18,65 +17,44 @@ void
 UI::draw() {
 	DataCenter *DC = DataCenter::get_instance();
 	FontCenter *FC = FontCenter::get_instance();
-	// HP is the player's score resource in this game.
-	const int &player_HP = DC->player->HP;
-	const int &player_SAN = DC->player->SAN;
-	const int player_max_HP = DC->player->get_max_HP();
-	const int player_max_SAN = DC->player->get_max_SAN();
-	constexpr float hp_bar_x = 10;
-	constexpr float san_bar_x = 10;
-	constexpr float hp_bar_y = 10;
-	constexpr float san_bar_y = hp_bar_y + 10 + 24;
-	constexpr float hp_bar_width = 220;
-	constexpr float san_bar_width = 220;
-	constexpr float hp_bar_height = 24;
-	constexpr float san_bar_height = 24;
-	const float hp_ratio = static_cast<float>(player_HP) / player_max_HP;
-	const float san_ratio = static_cast<float>(player_SAN) / player_max_SAN;
-	al_draw_filled_rectangle(
-		hp_bar_x, hp_bar_y,
-		hp_bar_x + hp_bar_width, hp_bar_y + hp_bar_height,
-		al_map_rgb(50, 50, 50));
-	al_draw_filled_rectangle(
-		hp_bar_x + 2, hp_bar_y + 2,
-		hp_bar_x + 2 + (hp_bar_width - 4) * hp_ratio,
-		hp_bar_y + hp_bar_height - 2,
-		al_map_rgb(220, 30, 30));
-	al_draw_rectangle(
-		hp_bar_x, hp_bar_y,
-		hp_bar_x + hp_bar_width, hp_bar_y + hp_bar_height,
-		al_map_rgb(255, 255, 255), 2);
-	al_draw_textf(
-		FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
-		hp_bar_x + hp_bar_width / 2, hp_bar_y + 2,
-		ALLEGRO_ALIGN_CENTRE, "SCORE: %d / %d", player_HP, player_max_HP);
-	al_draw_filled_rectangle(
-		san_bar_x, san_bar_y,
-		san_bar_x + san_bar_width, san_bar_y + san_bar_height,
-		al_map_rgb(50, 50, 50));
-	al_draw_filled_rectangle(
-		san_bar_x + 2, san_bar_y + 2,
-		san_bar_x + 2 + (san_bar_width - 4) * san_ratio,
-		san_bar_y + san_bar_height - 2,
-		al_map_rgb(135, 206, 235));
-	al_draw_rectangle(
-		san_bar_x, san_bar_y,
-		san_bar_x + san_bar_width, san_bar_y + san_bar_height,
-		al_map_rgb(255, 255, 255), 2);
-	al_draw_textf(
-		FC->courier_new[FontSize::MEDIUM], al_map_rgb(255, 255, 255),
-		san_bar_x + san_bar_width / 2, san_bar_y + 2,
-		ALLEGRO_ALIGN_CENTRE, "SAN: %d / %d", player_SAN, player_max_SAN);
+	const int grade_index = DC->player->get_grade_index();
+	const char *grade_label = DC->player->get_grade_label();
+	const int sanity_index = DC->player->get_sanity_index();
+	const char *sanity_emoji = DC->player->get_sanity_emoji();
+	const ALLEGRO_COLOR grade_color = grade_index >= 7
+		? al_map_rgb(70, 205, 115)
+		: grade_index >= 4
+			? al_map_rgb(225, 195, 55)
+			: grade_index >= 1
+				? al_map_rgb(235, 125, 45)
+				: al_map_rgb(220, 35, 45);
+	const ALLEGRO_COLOR sanity_color = sanity_index >= 4
+		? al_map_rgb(95, 220, 200)
+		: sanity_index >= 2
+			? al_map_rgb(245, 180, 70)
+			: al_map_rgb(225, 65, 95);
+	al_draw_text(
+		FC->courier_new[FontSize::SMALL], al_map_rgb(255, 255, 255),
+		10, 10, ALLEGRO_ALIGN_LEFT, "GRADE");
+	al_draw_text(
+		FC->courier_new[FontSize::MEDIUM], grade_color,
+		105, 3, ALLEGRO_ALIGN_LEFT, grade_label);
+	al_draw_text(
+		FC->courier_new[FontSize::SMALL], al_map_rgb(255, 255, 255),
+		10, 45, ALLEGRO_ALIGN_LEFT, "SANITY");
+	al_draw_text(
+		FC->emoji[FontSize::LARGE], sanity_color,
+		105, 30, ALLEGRO_ALIGN_LEFT, sanity_emoji);
 	al_draw_textf(
 		FC->courier_new[FontSize::SMALL], al_map_rgb(255, 225, 130),
-		10, san_bar_y + san_bar_height + 8,
+		10, 82,
 		ALLEGRO_ALIGN_LEFT, "TOKENS: %d   PAST EXAMS: %d / %d",
 		DC->player->get_time_tokens(),
 		DC->player->get_past_exams(),
 		Player::max_past_exams);
 	al_draw_textf(
 		FC->courier_new[FontSize::SMALL], al_map_rgb(150, 225, 255),
-		10, san_bar_y + san_bar_height + 28,
-		ALLEGRO_ALIGN_LEFT, "SAN RESIST: %d%%",
-		DC->player->get_san_damage_reduction_percent());
+		10, 102,
+		ALLEGRO_ALIGN_LEFT, "SANITY STATE: %s",
+		DC->player->get_sanity_name());
 }

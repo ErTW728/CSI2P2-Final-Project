@@ -35,6 +35,9 @@ public:
 	std::map<int, ALLEGRO_FONT*> caviar_dreams;
 	std::map<int, ALLEGRO_FONT*> courier_new;
 	std::map<int, ALLEGRO_FONT*> cascadia_mono;
+	std::map<int, ALLEGRO_FONT*> chinese;
+	std::map<int, ALLEGRO_FONT*> chinese_bold;
+	std::map<int, ALLEGRO_FONT*> emoji;
 private:
 	FontCenter() {}
 	std::map<ALLEGRO_FONT*, std::pair<std::string, int>> font_sources;

@@ -4,6 +4,7 @@
 #include "LevelScript.h"
 #include "LevelDesignConfig.h"
 #include <memory>
+#include <vector>
 
 class RandomCodeAttackSequence;
 class ContinuousFlappyAttackSequence;
@@ -30,13 +31,15 @@ private:
 	const CustomAttackSetting &setting(CustomAttackType type) const;
 	CustomLevelDefinition definition;
 	std::unique_ptr<RandomCodeAttackSequence> code_sequence;
-	std::unique_ptr<ContinuousFlappyAttackSequence> flappy_sequence;
-	std::unique_ptr<NormalBulletAttackSequence> normal_sequence;
-	std::unique_ptr<BouncingCatAttackSequence> cat_sequence;
-	std::unique_ptr<BusAttackSequence> bus_sequence;
-	std::unique_ptr<AncientMagicAttackSequence> magic_sequence;
-	std::unique_ptr<ImposterAttackSequence> imposter_sequence;
-	std::unique_ptr<SweepAttackSequence> sweep_sequence;
+	std::vector<std::unique_ptr<ContinuousFlappyAttackSequence>> flappy_sequences;
+	std::vector<std::unique_ptr<NormalBulletAttackSequence>> normal_sequences;
+	std::vector<std::unique_ptr<NormalBulletAttackSequence>> bonus_sequences;
+	std::vector<std::unique_ptr<NormalBulletAttackSequence>> surround_sequences;
+	std::vector<std::unique_ptr<BouncingCatAttackSequence>> cat_sequences;
+	std::vector<std::unique_ptr<BusAttackSequence>> bus_sequences;
+	std::vector<std::unique_ptr<AncientMagicAttackSequence>> magic_sequences;
+	std::vector<std::unique_ptr<ImposterAttackSequence>> imposter_sequences;
+	std::vector<std::unique_ptr<SweepAttackSequence>> sweep_sequences;
 };
 
 #endif

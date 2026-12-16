@@ -2,13 +2,22 @@
 #include "../ui/Button.h"
 #include "../data/DataCenter.h"
 #include "../data/FontCenter.h"
+#include "../data/ImageCenter.h"
+#include "../data/GIFCenter.h"
+#include "../algif5/algif.h"
 #include "../Player.h"
 #include <algorithm>
+#include <cmath>
 #include <allegro5/allegro_primitives.h>
 #include <allegro5/allegro_ttf.h>
 #include "../ui/SharpTextRedirect.h"
 
 namespace {
+	constexpr double preview_left = 260.0;
+	constexpr double preview_top = 130.0;
+	constexpr double preview_right = 540.0;
+	constexpr double preview_bottom = 250.0;
+
 	std::unique_ptr<Button> make_button(
 		double x,
 		double y,
@@ -22,12 +31,155 @@ namespace {
 			Point{x, y}, width, height, ButtonShape::RECTANGLE,
 			text, font, colors);
 	}
+
+	void draw_bitmap_contained(
+		ALLEGRO_BITMAP *bitmap,
+		double left,
+		double top,
+		double right,
+		double bottom
+	) {
+		if(!bitmap) return;
+		const double source_width = al_get_bitmap_width(bitmap);
+		const double source_height = al_get_bitmap_height(bitmap);
+		if(source_width <= 0 || source_height <= 0) return;
+		const double scale = std::min(
+			(right - left) / source_width,
+			(bottom - top) / source_height);
+		const double width = source_width * scale;
+		const double height = source_height * scale;
+		al_draw_scaled_bitmap(
+			bitmap,
+			0, 0, source_width, source_height,
+			(left + right - width) / 2.0,
+			(top + bottom - height) / 2.0,
+			width, height, 0);
+	}
+
+	void draw_attack_preview(CustomAttackType type) {
+		ImageCenter *IC = ImageCenter::get_instance();
+		GIFCenter *GIFC = GIFCenter::get_instance();
+		FontCenter *FC = FontCenter::get_instance();
+		const double center_x = (preview_left + preview_right) / 2.0;
+		const double center_y = (preview_top + preview_bottom) / 2.0;
+		al_draw_filled_rectangle(
+			preview_left, preview_top, preview_right, preview_bottom,
+			al_map_rgb(12, 18, 28));
+		al_draw_rectangle(
+			preview_left, preview_top, preview_right, preview_bottom,
+			al_map_rgb(125, 170, 210), 2);
+
+		switch(type) {
+			case CustomAttackType::CODE:
+				al_draw_text(
+					FC->cascadia_mono[FontSize::SMALL],
+					al_map_rgb(125, 235, 190),
+					center_x, center_y - 10,
+					ALLEGRO_ALIGN_CENTRE,
+					"std::cout << \"attack\";");
+				break;
+			case CustomAttackType::FLAPPY: {
+				ALLEGRO_BITMAP *left = IC->get(
+					"./assets/image/attacks/flappy-code-left.png");
+				ALLEGRO_BITMAP *right = IC->get(
+					"./assets/image/attacks/flappy-code-right.png");
+				draw_bitmap_contained(left, 275, 140, 390, 245);
+				draw_bitmap_contained(right, 410, 140, 525, 245);
+				break;
+			}
+			case CustomAttackType::FLOWER_BONUS: {
+				constexpr double pi = 3.14159265358979323846;
+				for(int i = 0; i < 12; ++i) {
+					const double angle = i * 2.0 * pi / 12.0;
+					al_draw_filled_circle(
+						center_x + std::cos(angle) * 48.0,
+						center_y + std::sin(angle) * 48.0,
+						7.0, al_map_rgb(235, 85, 105));
+				}
+				al_draw_filled_circle(
+					center_x, center_y, 6.0, al_map_rgb(255, 215, 70));
+				break;
+			}
+			case CustomAttackType::BONUS: {
+				al_draw_filled_circle(
+					center_x, center_y, 38.0, al_map_rgb(35, 95, 65));
+				al_draw_circle(
+					center_x, center_y, 38.0,
+					al_map_rgb(80, 255, 120), 4.0);
+				al_draw_text(
+					FC->cascadia_mono[FontSize::MEDIUM],
+					al_map_rgb(80, 255, 120),
+					center_x, center_y - 13,
+					ALLEGRO_ALIGN_CENTRE, "+GRADE");
+				break;
+			}
+			case CustomAttackType::SURROUND: {
+				constexpr double pi = 3.14159265358979323846;
+				al_draw_filled_rectangle(
+					center_x - 6, center_y - 6,
+					center_x + 6, center_y + 6,
+					al_map_rgb(255, 55, 75));
+				for(int i = 0; i < 12; ++i) {
+					const double angle = i * 2.0 * pi / 12.0;
+					const double x = center_x + std::cos(angle) * 75.0;
+					const double y = center_y + std::sin(angle) * 48.0;
+					al_draw_text(
+						FC->cascadia_mono[FontSize::SMALL],
+						al_map_rgb(205, 240, 255),
+						x, y - 6, ALLEGRO_ALIGN_CENTRE,
+						i % 2 == 0 ? "if" : "++");
+					al_draw_line(
+						x, y, center_x, center_y,
+						al_map_rgba(115, 190, 235, 105), 1);
+				}
+				break;
+			}
+			case CustomAttackType::BOUNCING_CAT: {
+				ALGIF_ANIMATION *animation = GIFC->get(
+					"./assets/image/hazards/spinning-cat-transparent.gif");
+				ALLEGRO_BITMAP *frame = animation
+					? algif_get_bitmap(animation, al_get_time())
+					: nullptr;
+				draw_bitmap_contained(frame, 325, 135, 475, 248);
+				break;
+			}
+			case CustomAttackType::BUS:
+				draw_bitmap_contained(
+					IC->get("./assets/image/vehicles/bus-top-down.png"),
+					315, 135, 485, 248);
+				break;
+			case CustomAttackType::ANCIENT_MAGIC:
+				al_draw_filled_circle(
+					center_x, center_y, 55.0, al_map_rgba(255, 35, 45, 55));
+				al_draw_circle(
+					center_x, center_y, 55.0, al_map_rgba(255, 70, 80, 220), 5);
+				al_draw_circle(
+					center_x, center_y, 38.0, al_map_rgba(255, 130, 140, 180), 2);
+				break;
+			case CustomAttackType::IMPOSTER:
+				draw_bitmap_contained(
+					IC->get("./assets/image/hazards/imposter.png"),
+					340, 135, 460, 248);
+				break;
+			case CustomAttackType::SWEEP:
+				al_draw_filled_circle(295, center_y, 12, al_map_rgb(255, 215, 95));
+				for(int i = -3; i <= 3; ++i)
+					al_draw_line(
+						305, center_y,
+						500, center_y + i * 17,
+						al_map_rgb(115, 210, 255), 3);
+				break;
+			case CustomAttackType::COUNT:
+				break;
+		}
+	}
 }
 
 LevelDesignerPage::LevelDesignerPage() :
 	selected_level(0),
 	selected_attack(0),
 	dirty(false),
+	play_requested(false),
 	status_message("READY")
 {
 	FontCenter *FC = FontCenter::get_instance();
@@ -50,19 +202,23 @@ LevelDesignerPage::LevelDesignerPage() :
 
 	ALLEGRO_FONT *small = FC->courier_new[FontSize::SMALL];
 	ALLEGRO_FONT *medium = FC->courier_new[FontSize::MEDIUM];
-	back_button = make_button(65, 35, 105, 42, "BACK", small, primary);
-	save_button = make_button(610, 35, 105, 42, "SAVE", small, green);
-	add_level_button = make_button(475, 35, 145, 42, "ADD LEVEL", small, green);
-	delete_level_button = make_button(690, 105, 150, 42, "DELETE LEVEL", small, red);
-	previous_level_button = make_button(125, 105, 115, 42, "< LEVEL", small, primary);
-	next_level_button = make_button(525, 105, 115, 42, "LEVEL >", small, primary);
-	duration_down_button = make_button(250, 170, 55, 38, "-", medium, primary);
-	duration_up_button = make_button(550, 170, 55, 38, "+", medium, primary);
-	previous_attack_button = make_button(155, 265, 70, 42, "<", medium, primary);
-	next_attack_button = make_button(645, 265, 70, 42, ">", medium, primary);
-	toggle_attack_button = make_button(400, 330, 230, 48, "ENABLE ATTACK", small, green);
-	more_often_button = make_button(260, 415, 170, 44, "MORE OFTEN", small, primary);
-	less_often_button = make_button(540, 415, 170, 44, "LESS OFTEN", small, primary);
+	back_button = make_button(65, 30, 105, 40, "BACK", small, primary);
+	save_button = make_button(495, 550, 190, 44, "PLAY LEVEL", medium, green);
+	add_level_button = make_button(675, 30, 135, 40, "+ LEVEL", small, green);
+	delete_level_button = make_button(305, 550, 155, 44, "DELETE LEVEL", small, red);
+	previous_level_button = make_button(125, 105, 105, 42, "< LEVEL", small, primary);
+	next_level_button = make_button(675, 105, 105, 42, "LEVEL >", small, primary);
+	duration_down_button = make_button(450, 400, 48, 38, "-", medium, primary);
+	duration_up_button = make_button(385, 400, 48, 38, "+", medium, primary);
+	previous_attack_button = make_button(100, 190, 58, 52, "<", medium, primary);
+	next_attack_button = make_button(700, 190, 58, 52, ">", medium, primary);
+	toggle_attack_button = make_button(400, 300, 240, 46, "ENABLE ATTACK", small, green);
+	more_often_button = make_button(385, 350, 48, 38, "+", medium, primary);
+	less_often_button = make_button(450, 350, 48, 38, "-", medium, primary);
+	amount_up_button = make_button(385, 450, 48, 38, "+", medium, primary);
+	amount_down_button = make_button(450, 450, 48, 38, "-", medium, primary);
+	exam_up_button = make_button(385, 500, 48, 38, "+", medium, primary);
+	exam_down_button = make_button(450, 500, 48, 38, "-", medium, primary);
 	update_enabled_states();
 }
 
@@ -135,6 +291,10 @@ LevelDesignerPage::update_enabled_states() {
 	toggle_attack_button->set_enabled(has_level);
 	more_often_button->set_enabled(has_level);
 	less_often_button->set_enabled(has_level);
+	amount_up_button->set_enabled(has_level);
+	amount_down_button->set_enabled(has_level);
+	exam_up_button->set_enabled(has_level);
+	exam_down_button->set_enabled(has_level);
 
 	const auto *attack = current_attack();
 	if(attack)
@@ -152,7 +312,7 @@ LevelDesignerPage::update() {
 		if(dirty) save();
 		return true;
 	}
-	if(save_button->update()) save();
+	if(save_button->update() && save()) play_requested = true;
 	if(add_level_button->update()) {
 		LevelDesignConfig::instance().add_level();
 		selected_level = LevelDesignConfig::instance().editable_level_count() - 1;
@@ -213,9 +373,40 @@ LevelDesignerPage::update() {
 				30.0, attack->interval_seconds + 0.1);
 			mark_changed();
 		}
+		if(attack && amount_up_button->update()) {
+			attack->amount = std::min(8, attack->amount + 1);
+			mark_changed();
+		}
+		if(attack && amount_down_button->update()) {
+			attack->amount = std::max(1, attack->amount - 1);
+			mark_changed();
+		}
+		if(exam_up_button->update()) {
+			level->initial_past_exams = std::min(
+				Player::max_past_exams,
+				level->initial_past_exams + 1);
+			mark_changed();
+		}
+		if(exam_down_button->update()) {
+			level->initial_past_exams = std::max(
+				0, level->initial_past_exams - 1);
+			mark_changed();
+		}
 	}
 	update_enabled_states();
 	return false;
+}
+
+bool
+LevelDesignerPage::consume_play_request(
+	CustomLevelDefinition &definition
+) {
+	if(!play_requested) return false;
+	play_requested = false;
+	const auto *level = current_level();
+	if(!level) return false;
+	definition = *level;
+	return true;
 }
 
 void
@@ -224,12 +415,12 @@ LevelDesignerPage::draw() const {
 	FontCenter *FC = FontCenter::get_instance();
 	ALLEGRO_FONT *small = FC->courier_new[FontSize::SMALL];
 	ALLEGRO_FONT *medium = FC->courier_new[FontSize::MEDIUM];
-	ALLEGRO_FONT *large = FC->caviar_dreams[FontSize::LARGE];
+	ALLEGRO_FONT *large = FC->caviar_dreams[FontSize::MEDIUM];
 
 	al_clear_to_color(al_map_rgb(13, 18, 30));
-	al_draw_filled_rectangle(85, 75, 715, 535, al_map_rgb(24, 32, 50));
-	al_draw_rectangle(85, 75, 715, 535, al_map_rgb(115, 175, 235), 2);
-	al_draw_text(large, al_map_rgb(245, 220, 120), 275, 15,
+	al_draw_filled_rectangle(50, 72, 750, 515, al_map_rgb(24, 32, 50));
+	al_draw_rectangle(50, 72, 750, 515, al_map_rgb(115, 175, 235), 2);
+	al_draw_text(large, al_map_rgb(245, 220, 120), 400, 15,
 		ALLEGRO_ALIGN_CENTRE, "LEVEL DESIGNER");
 
 	back_button->draw();
@@ -245,71 +436,63 @@ LevelDesignerPage::draw() const {
 	toggle_attack_button->draw();
 	more_often_button->draw();
 	less_often_button->draw();
+	amount_up_button->draw();
+	amount_down_button->draw();
+	exam_up_button->draw();
+	exam_down_button->draw();
 
 	const auto *level = current_level();
 	if(!level) {
 		al_draw_text(medium, al_map_rgb(210, 220, 235),
-			DC->window_width / 2.0, 245, ALLEGRO_ALIGN_CENTRE,
-			"NO CUSTOM LEVELS");
-		al_draw_text(small, al_map_rgb(150, 190, 225),
-			DC->window_width / 2.0, 285, ALLEGRO_ALIGN_CENTRE,
-			"CLICK ADD LEVEL TO CREATE LEVEL 5");
+			DC->window_width / 2.0, 240, ALLEGRO_ALIGN_CENTRE,
+			"NO LEVEL DATA");
 	} else {
-		const bool built_in =
-			selected_level < LevelDesignConfig::built_in_level_count;
-		al_draw_textf(medium, al_map_rgb(235, 245, 255), 325, 91,
-			ALLEGRO_ALIGN_CENTRE, built_in ? "BUILT-IN LEVEL %d" : "CUSTOM LEVEL %d",
-			built_in
-				? static_cast<int>(selected_level + 1)
-				: static_cast<int>(
-					selected_level - LevelDesignConfig::built_in_level_count + 1));
-		if(built_in)
-			al_draw_text(small,
-				LevelDesignConfig::instance().has_built_in_override(
-					static_cast<int>(selected_level + 1))
-					? al_map_rgb(255, 205, 115)
-					: al_map_rgb(145, 210, 255),
-				325, 125, ALLEGRO_ALIGN_CENTRE,
-				LevelDesignConfig::instance().has_built_in_override(
-					static_cast<int>(selected_level + 1))
-					? "DESIGNER OVERRIDE ACTIVE"
-					: "USING ORIGINAL LEVEL CODE");
-		al_draw_textf(small, al_map_rgb(180, 215, 255), 400, 155,
-			ALLEGRO_ALIGN_CENTRE, "DURATION: %.0f SECONDS",
-			level->duration_seconds);
-
+		al_draw_textf(medium, al_map_rgb(235, 245, 255), 400, 88,
+			ALLEGRO_ALIGN_CENTRE, "LEVEL %d",
+			static_cast<int>(selected_level + 1));
 		const auto *attack = current_attack();
 		if(attack) {
+			draw_attack_preview(attack->type);
 			const ALLEGRO_COLOR attack_color = attack->enabled
 				? al_map_rgb(120, 255, 175)
 				: al_map_rgb(255, 145, 145);
-			al_draw_text(medium, attack_color, 400, 245,
+			al_draw_textf(small, al_map_rgb(150, 190, 225), 400, 112,
+				ALLEGRO_ALIGN_CENTRE, "ATTACK %d / %d",
+				static_cast<int>(selected_attack + 1),
+				static_cast<int>(level->attacks.size()));
+			al_draw_text(medium, attack_color, 400, 255,
 				ALLEGRO_ALIGN_CENTRE,
 				LevelDesignConfig::attack_name(attack->type));
-			al_draw_textf(small, al_map_rgb(225, 230, 240), 400, 375,
-				ALLEGRO_ALIGN_CENTRE, "FREQUENCY: EVERY %.1f SECONDS",
+
+			al_draw_text(small, al_map_rgb(210, 220, 235), 205, 340,
+				ALLEGRO_ALIGN_LEFT,
+				attack->type == CustomAttackType::IMPOSTER
+					? "FIRST SPAWN DELAY"
+					: "FREQUENCY");
+			al_draw_textf(small, al_map_rgb(225, 230, 240), 535, 340,
+				ALLEGRO_ALIGN_LEFT, "EVERY %.1f SECOND(S)",
 				attack->interval_seconds);
-			if(attack->type == CustomAttackType::IMPOSTER)
-				al_draw_text(small, al_map_rgb(255, 205, 120), 400, 445,
-					ALLEGRO_ALIGN_CENTRE,
-					"IMPOSTER USES THIS AS ITS FIRST SPAWN DELAY");
 		}
 
-		for(std::size_t i = 0; i < level->attacks.size(); ++i) {
-			const auto &item = level->attacks[i];
-			const float x = i < 4 ? 115.0f : 425.0f;
-			const float y = 475.0f + static_cast<float>(i % 4) * 18.0f;
-			al_draw_textf(small,
-				item.enabled ? al_map_rgb(115, 235, 160) : al_map_rgb(135, 145, 160),
-				x, y, ALLEGRO_ALIGN_LEFT, "%s  %s  %.1fs",
-				i == selected_attack ? ">" : " ",
-				LevelDesignConfig::attack_name(item.type),
-				item.interval_seconds);
+		al_draw_text(small, al_map_rgb(210, 220, 235), 205, 390,
+			ALLEGRO_ALIGN_LEFT, "LEVEL TIME");
+		al_draw_textf(small, al_map_rgb(225, 230, 240), 535, 390,
+			ALLEGRO_ALIGN_LEFT, "%.0f SECOND(S)", level->duration_seconds);
+		if(attack) {
+			al_draw_text(small, al_map_rgb(210, 220, 235), 205, 440,
+				ALLEGRO_ALIGN_LEFT, "AMOUNT");
+			al_draw_textf(small, al_map_rgb(225, 230, 240), 535, 440,
+				ALLEGRO_ALIGN_LEFT, "%d PER WAVE", attack->amount);
 		}
+		al_draw_text(small, al_map_rgb(210, 220, 235), 205, 490,
+			ALLEGRO_ALIGN_LEFT, "STARTING PAST EXAMS");
+		al_draw_textf(small, al_map_rgb(225, 230, 240), 535, 490,
+			ALLEGRO_ALIGN_LEFT, "%d / %d",
+			level->initial_past_exams, Player::max_past_exams);
 	}
 
 	al_draw_text(small,
 		dirty ? al_map_rgb(255, 190, 95) : al_map_rgb(120, 235, 170),
-		DC->window_width / 2.0, 565, ALLEGRO_ALIGN_CENTRE,
+		DC->window_width / 2.0, 580, ALLEGRO_ALIGN_CENTRE,
 		status_message.c_str());
 }

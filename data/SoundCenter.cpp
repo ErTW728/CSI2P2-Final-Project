@@ -1,6 +1,8 @@
 #include "SoundCenter.h"
 #include "../Utils.h"
+#include "DataCenter.h"
 #include <algorithm>
+#include <cmath>
 
 using namespace std;
 
@@ -46,6 +48,7 @@ SoundCenter::init() {
  */
 void
 SoundCenter::update() {
+	update_fades();
 	if (update_period == 0) {
 		update_period = SoundSetting::UPDATE_PERIOD;
 		for(auto &[path, audio_pair] : samples) {
@@ -65,6 +68,38 @@ SoundCenter::update() {
 	}
 }
 
+void
+SoundCenter::remove_fade(ALLEGRO_SAMPLE_INSTANCE *inst) {
+	fades.erase(
+		std::remove_if(
+			fades.begin(), fades.end(),
+			[inst](const FadeState &fade) {
+				return fade.instance == inst;
+			}),
+		fades.end());
+}
+
+void
+SoundCenter::update_fades() {
+	for(auto it = fades.begin(); it != fades.end();) {
+		FadeState &fade = *it;
+		++fade.elapsed_frames;
+		const float progress = std::min(
+			1.0f,
+			static_cast<float>(fade.elapsed_frames) / fade.total_frames);
+		const float gain = fade.start_gain +
+			(fade.target_gain - fade.start_gain) * progress;
+		al_set_sample_instance_gain(fade.instance, gain);
+		if(progress < 1.0f) {
+			++it;
+			continue;
+		}
+		if(fade.stop_when_finished)
+			al_stop_sample_instance(fade.instance);
+		it = fades.erase(it);
+	}
+}
+
 /**
  * @brief Remove a sample.
  * @details This function will also destroy all sample instances played by the sample to be destroyed.
@@ -79,6 +114,7 @@ SoundCenter::erase_sample(const std::string &path) {
 	}
 	auto &[sample, insts] = it->second;
 	for(auto inst : insts) {
+		remove_fade(inst);
 		al_destroy_sample_instance(inst);
 	}
 	insts.clear();
@@ -139,6 +175,55 @@ SoundCenter::toggle_playing(ALLEGRO_SAMPLE_INSTANCE *inst) {
 		// As the sample stops, allegro will automatically reset the play position to 0. We need to set it back to be able to resume.
 		al_set_sample_instance_position(inst, pos);
 	} else al_play_sample_instance(inst);
+}
+
+void
+SoundCenter::fade_in(
+	ALLEGRO_SAMPLE_INSTANCE *inst,
+	float target_gain,
+	double duration_seconds
+) {
+	if(!inst) return;
+	remove_fade(inst);
+	al_set_sample_instance_gain(inst, 0.0f);
+	if(!al_get_sample_instance_playing(inst))
+		al_play_sample_instance(inst);
+	fade_to(inst, target_gain, duration_seconds, false);
+}
+
+void
+SoundCenter::fade_to(
+	ALLEGRO_SAMPLE_INSTANCE *inst,
+	float target_gain,
+	double duration_seconds,
+	bool stop_when_finished
+) {
+	if(!inst) return;
+	remove_fade(inst);
+	target_gain = std::max(0.0f, target_gain);
+	const int total_frames = std::max(0, static_cast<int>(std::round(
+		duration_seconds * DataCenter::get_instance()->FPS)));
+	if(total_frames == 0) {
+		al_set_sample_instance_gain(inst, target_gain);
+		if(stop_when_finished) al_stop_sample_instance(inst);
+		return;
+	}
+	fades.push_back(FadeState{
+		inst,
+		al_get_sample_instance_gain(inst),
+		target_gain,
+		total_frames,
+		0,
+		stop_when_finished});
+}
+
+void
+SoundCenter::fade_out(
+	ALLEGRO_SAMPLE_INSTANCE *inst,
+	double duration_seconds,
+	bool stop_when_finished
+) {
+	fade_to(inst, 0.0f, duration_seconds, stop_when_finished);
 }
 
 void

@@ -9,6 +9,7 @@
 
 enum class ButtonShape {
 	RECTANGLE,
+	SLANTED,
 	CIRCLE
 };
 

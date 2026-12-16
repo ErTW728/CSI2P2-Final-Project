@@ -1,6 +1,8 @@
 #include "SharpTextRenderer.h"
 #include "../data/FontCenter.h"
+#include <allegro5/allegro.h>
 #include <algorithm>
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <string>
@@ -113,6 +115,17 @@ SharpTextRenderer::flush() {
 		static_cast<int>(display_viewport_y),
 		static_cast<int>(display_logical_width * display_scale),
 		static_cast<int>(display_logical_height * display_scale));
+	int old_blend_operation = 0;
+	int old_blend_source = 0;
+	int old_blend_destination = 0;
+	al_get_blender(
+		&old_blend_operation,
+		&old_blend_source,
+		&old_blend_destination);
+	// Text commands can carry a varying alpha (for example narration fades).
+	// Set the blender explicitly so later rendering code cannot leave the text
+	// layer in an opaque copy mode.
+	al_set_blender(ALLEGRO_ADD, ALLEGRO_ALPHA, ALLEGRO_INVERSE_ALPHA);
 	FontCenter *FC = FontCenter::get_instance();
 	for(const auto &command : commands) {
 		ALLEGRO_FONT *font = FC->get_scaled_font(
@@ -120,11 +133,19 @@ SharpTextRenderer::flush() {
 		al_draw_text(
 			font,
 			command.color,
-			static_cast<float>(display_viewport_x + command.x * display_scale),
-			static_cast<float>(display_viewport_y + command.y * display_scale),
+			// Snap the final position to physical pixels. Fractional positions make
+			// small Traditional Chinese glyph strokes look soft after scaling.
+			static_cast<float>(std::round(
+				display_viewport_x + command.x * display_scale)),
+			static_cast<float>(std::round(
+				display_viewport_y + command.y * display_scale)),
 			command.flags,
 			command.text.c_str());
 	}
+	al_set_blender(
+		old_blend_operation,
+		old_blend_source,
+		old_blend_destination);
 
 	al_set_clipping_rectangle(
 		old_clip_x, old_clip_y, old_clip_width, old_clip_height);

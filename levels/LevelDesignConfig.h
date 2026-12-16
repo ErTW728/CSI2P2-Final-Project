@@ -10,6 +10,8 @@ enum class CustomAttackType {
 	CODE,
 	FLAPPY,
 	FLOWER_BONUS,
+	BONUS,
+	SURROUND,
 	BOUNCING_CAT,
 	BUS,
 	ANCIENT_MAGIC,
@@ -22,12 +24,14 @@ struct CustomAttackSetting {
 	CustomAttackType type = CustomAttackType::CODE;
 	bool enabled = false;
 	double interval_seconds = 2.0;
+	int amount = 1;
 };
 
 struct CustomLevelDefinition {
 	CustomLevelDefinition();
 
 	double duration_seconds = 30.0;
+	int initial_past_exams = 0;
 	std::array<CustomAttackSetting,
 		static_cast<std::size_t>(CustomAttackType::COUNT)> attacks;
 };
@@ -39,6 +43,7 @@ public:
 	static LevelDesignConfig &instance();
 	static const char *default_path();
 	static const char *attack_name(CustomAttackType type);
+	static CustomLevelDefinition generate_procedural_level(int level_number);
 
 	bool load(const std::string &path = default_path());
 	bool save(const std::string &path = default_path()) const;

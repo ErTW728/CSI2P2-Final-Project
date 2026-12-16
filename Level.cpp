@@ -11,21 +11,18 @@
 #include "data/DataCenter.h"
 #include "Player.h"
 #include "levels/LevelDesignConfig.h"
-
-// fixed settings
-namespace LevelSetting {
-	constexpr int built_in_level_count = 4;
-};
+#include "levels/CustomLevelScript.h"
+#include <limits>
 
 int
 Level::total_level_count() const {
-	return LevelSetting::built_in_level_count + static_cast<int>(
-		LevelDesignConfig::instance().level_count());
+	return std::numeric_limits<int>::max();
 }
 
 void
 Level::init() {
 	level = -1;
+	designer_test_mode = false;
 	script.reset();
 }
 
@@ -36,19 +33,9 @@ Level::init() {
  */
 void
 Level::load_level(int lvl) {
-	GAME_ASSERT(
-		lvl >= 1 && lvl <= total_level_count(),
-		"level index out of range.");
+	GAME_ASSERT(lvl >= 1, "level index out of range.");
 
 	level = lvl;
-	DataCenter *DC = DataCenter::get_instance();
-	const int entry_san_cost = (lvl - 1) * 5;
-	DC->player->lose_san(entry_san_cost);
-	debug_log(
-		"<Level> entry SAN cost: %d, remaining SAN: %d.\n",
-		entry_san_cost,
-		DC->player->SAN);
-
 	script = LevelScript::create(lvl);
 	GAME_ASSERT(script != nullptr, "cannot create level script.");
 	script->enter();
@@ -57,7 +44,7 @@ Level::load_level(int lvl) {
 
 bool
 Level::switch_level(int lvl) {
-	if(lvl < 1 || lvl > total_level_count()) {
+	if(lvl < 1) {
 		debug_log("<Level> cannot switch to invalid level %d.\n", lvl);
 		return false;
 	}
@@ -84,6 +71,7 @@ Level::switch_level(int lvl) {
 	for(ImposterAttack *imposter : DC->imposterAttacks) delete imposter;
 	DC->imposterAttacks.clear();
 
+	designer_test_mode = false;
 	load_level(lvl);
 	debug_log("<Level> switched to level %d.\n", lvl);
 	return true;
@@ -91,12 +79,27 @@ Level::switch_level(int lvl) {
 
 bool
 Level::next_level() {
+	if(designer_test_mode) return false;
 	return switch_level(level < 1 ? 1 : level + 1);
 }
 
 bool
 Level::has_next_level() const {
-	return level >= 1 && level < total_level_count();
+	return level >= 1 && !designer_test_mode;
+}
+
+bool
+Level::start_designer_level(const CustomLevelDefinition &definition) {
+	enter_preparation();
+	level = 1;
+	designer_test_mode = true;
+	script = std::make_unique<CustomLevelScript>(definition);
+	script->enter();
+	debug_log(
+		"<Level> started single designer level (%.1f seconds, %d past exams).\n",
+		definition.duration_seconds,
+		definition.initial_past_exams);
+	return true;
 }
 
 void
@@ -127,9 +130,24 @@ Level::enter_preparation() {
 	debug_log("<Level> entered preparation after level %d.\n", level);
 }
 
+void
+Level::restore_preparation(int completed_level) {
+	enter_preparation();
+	level = completed_level < -1 ? -1 : completed_level;
+	designer_test_mode = false;
+	debug_log(
+		"<Level> restored preparation progress after level %d.\n",
+		level);
+}
+
 bool
 Level::is_complete() const {
 	return script && script->is_complete();
+}
+
+void
+Level::skip_current_section() {
+	if(script) script->skip_to_end();
 }
 
 int

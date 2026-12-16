@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <fstream>
 #include <iomanip>
+#include <chrono>
+#include <random>
 #include <sstream>
 #include <utility>
 
@@ -14,6 +16,8 @@ namespace {
 			case CustomAttackType::CODE: return "CODE";
 			case CustomAttackType::FLAPPY: return "FLAPPY";
 			case CustomAttackType::FLOWER_BONUS: return "FLOWER_BONUS";
+			case CustomAttackType::BONUS: return "BONUS";
+			case CustomAttackType::SURROUND: return "SURROUND";
 			case CustomAttackType::BOUNCING_CAT: return "BOUNCING_CAT";
 			case CustomAttackType::BUS: return "BUS";
 			case CustomAttackType::ANCIENT_MAGIC: return "ANCIENT_MAGIC";
@@ -41,6 +45,7 @@ CustomLevelDefinition::CustomLevelDefinition() {
 		attacks[i].type = static_cast<CustomAttackType>(i);
 		attacks[i].enabled = false;
 		attacks[i].interval_seconds = 2.0;
+		attacks[i].amount = 1;
 	}
 }
 
@@ -60,7 +65,9 @@ LevelDesignConfig::attack_name(CustomAttackType type) {
 	switch(type) {
 		case CustomAttackType::CODE: return "CODE BULLETS";
 		case CustomAttackType::FLAPPY: return "FLAPPY WALL";
-		case CustomAttackType::FLOWER_BONUS: return "FLOWER / BONUS";
+		case CustomAttackType::FLOWER_BONUS: return "FLOWER ATTACK";
+		case CustomAttackType::BONUS: return "BONUS BULLET";
+		case CustomAttackType::SURROUND: return "SURROUND ATTACK";
 		case CustomAttackType::BOUNCING_CAT: return "BOUNCING CAT";
 		case CustomAttackType::BUS: return "BUS";
 		case CustomAttackType::ANCIENT_MAGIC: return "ANCIENT MAGIC";
@@ -69,6 +76,69 @@ LevelDesignConfig::attack_name(CustomAttackType type) {
 		case CustomAttackType::COUNT: break;
 	}
 	return "UNKNOWN";
+}
+
+CustomLevelDefinition
+LevelDesignConfig::generate_procedural_level(int level_number) {
+	(void)level_number;
+	static std::mt19937 random_engine(static_cast<unsigned int>(
+		std::chrono::high_resolution_clock::now()
+			.time_since_epoch().count()));
+	std::uniform_real_distribution<double> duration_distribution(28.0, 36.0);
+	std::uniform_real_distribution<double> jitter(0.9, 1.1);
+
+	CustomLevelDefinition definition;
+	definition.duration_seconds = duration_distribution(random_engine);
+	definition.initial_past_exams = 0;
+	auto enable = [&](CustomAttackType type, double interval) {
+		auto &attack = definition.attacks[static_cast<std::size_t>(type)];
+		attack.enabled = true;
+		attack.interval_seconds = interval * jitter(random_engine);
+		attack.amount = 1;
+	};
+
+	// General attacks appear in every level at moderate densities.
+	enable(CustomAttackType::CODE, 10.0);
+	enable(CustomAttackType::FLOWER_BONUS, 24.0);
+	enable(CustomAttackType::BONUS, 30.0);
+	enable(CustomAttackType::SURROUND, 28.0);
+	enable(CustomAttackType::FLAPPY, 14.0);
+	enable(CustomAttackType::SWEEP, 18.0);
+
+	std::array<CustomAttackType, 4> special_attacks = {
+		CustomAttackType::BOUNCING_CAT,
+		CustomAttackType::BUS,
+		CustomAttackType::ANCIENT_MAGIC,
+		CustomAttackType::IMPOSTER};
+	std::shuffle(
+		special_attacks.begin(), special_attacks.end(), random_engine);
+	for(int i = 0; i < 2; ++i) {
+		switch(special_attacks[static_cast<std::size_t>(i)]) {
+			case CustomAttackType::FLAPPY:
+				break;
+			case CustomAttackType::BOUNCING_CAT:
+				enable(CustomAttackType::BOUNCING_CAT, 20.0);
+				break;
+			case CustomAttackType::BUS:
+				enable(CustomAttackType::BUS, 18.0);
+				break;
+			case CustomAttackType::ANCIENT_MAGIC:
+				enable(CustomAttackType::ANCIENT_MAGIC, 20.0);
+				break;
+			case CustomAttackType::IMPOSTER:
+				enable(CustomAttackType::IMPOSTER, 14.0);
+				break;
+			case CustomAttackType::SWEEP:
+				break;
+			case CustomAttackType::CODE:
+			case CustomAttackType::FLOWER_BONUS:
+			case CustomAttackType::BONUS:
+			case CustomAttackType::SURROUND:
+			case CustomAttackType::COUNT:
+				break;
+		}
+	}
+	return definition;
 }
 
 LevelDesignConfig::LevelDesignConfig() {
@@ -83,10 +153,11 @@ LevelDesignConfig::initialize_built_in_defaults() {
 		definition = CustomLevelDefinition{};
 
 	auto enable = [](CustomLevelDefinition &definition,
-		CustomAttackType type, double interval) {
+		CustomAttackType type, double interval, int amount = 1) {
 		auto &attack = definition.attacks[static_cast<std::size_t>(type)];
 		attack.enabled = true;
 		attack.interval_seconds = interval;
+		attack.amount = amount;
 	};
 
 	built_in_levels[0].duration_seconds = 30.0;
@@ -94,7 +165,7 @@ LevelDesignConfig::initialize_built_in_defaults() {
 	enable(built_in_levels[0], CustomAttackType::FLAPPY, 1.5);
 
 	built_in_levels[1].duration_seconds = 40.0;
-	enable(built_in_levels[1], CustomAttackType::CODE, 10.0);
+	enable(built_in_levels[1], CustomAttackType::CODE, 10.0, 2);
 	enable(built_in_levels[1], CustomAttackType::FLAPPY, 20.0);
 	enable(built_in_levels[1], CustomAttackType::FLOWER_BONUS, 7.0);
 	enable(built_in_levels[1], CustomAttackType::BOUNCING_CAT, 30.0);
@@ -103,7 +174,7 @@ LevelDesignConfig::initialize_built_in_defaults() {
 	enable(built_in_levels[1], CustomAttackType::IMPOSTER, 7.0);
 
 	built_in_levels[2].duration_seconds = 50.0;
-	enable(built_in_levels[2], CustomAttackType::CODE, 12.5);
+	enable(built_in_levels[2], CustomAttackType::CODE, 12.5, 2);
 	enable(built_in_levels[2], CustomAttackType::FLAPPY, 25.0);
 	enable(built_in_levels[2], CustomAttackType::FLOWER_BONUS, 6.0);
 	enable(built_in_levels[2], CustomAttackType::BOUNCING_CAT, 30.0);
@@ -112,7 +183,7 @@ LevelDesignConfig::initialize_built_in_defaults() {
 	enable(built_in_levels[2], CustomAttackType::IMPOSTER, 6.0);
 
 	built_in_levels[3].duration_seconds = 60.0;
-	enable(built_in_levels[3], CustomAttackType::CODE, 15.0);
+	enable(built_in_levels[3], CustomAttackType::CODE, 15.0, 2);
 	enable(built_in_levels[3], CustomAttackType::FLAPPY, 30.0);
 	enable(built_in_levels[3], CustomAttackType::FLOWER_BONUS, 5.0);
 	enable(built_in_levels[3], CustomAttackType::BOUNCING_CAT, 30.0);
@@ -162,8 +233,14 @@ LevelDesignConfig::load(const std::string &path) {
 			commit_current();
 			current = CustomLevelDefinition{};
 			input >> current.duration_seconds;
+			std::string remainder;
+			std::getline(input, remainder);
+			std::istringstream remainder_stream(remainder);
+			remainder_stream >> current.initial_past_exams;
 			current.duration_seconds = std::clamp(
 				current.duration_seconds, 10.0, 180.0);
+			current.initial_past_exams = std::clamp(
+				current.initial_past_exams, 0, 3);
 			inside_level = true;
 			built_in_index = -1;
 			continue;
@@ -173,8 +250,14 @@ LevelDesignConfig::load(const std::string &path) {
 			int level_number = 0;
 			current = CustomLevelDefinition{};
 			input >> level_number >> current.duration_seconds;
+			std::string remainder;
+			std::getline(input, remainder);
+			std::istringstream remainder_stream(remainder);
+			remainder_stream >> current.initial_past_exams;
 			current.duration_seconds = std::clamp(
 				current.duration_seconds, 10.0, 180.0);
+			current.initial_past_exams = std::clamp(
+				current.initial_past_exams, 0, 3);
 			built_in_index = level_number - 1;
 			inside_level = built_in_index >= 0 &&
 				built_in_index < static_cast<int>(built_in_level_count);
@@ -183,14 +266,20 @@ LevelDesignConfig::load(const std::string &path) {
 		if(token == "ATTACK" && inside_level) {
 			std::string type_key;
 			int enabled = 0;
+			int amount = 1;
 			double interval = 2.0;
 			input >> type_key >> enabled >> interval;
+			std::string remainder;
+			std::getline(input, remainder);
+			std::istringstream remainder_stream(remainder);
+			remainder_stream >> amount;
 			CustomAttackType type;
 			if(parse_attack_type(type_key, type)) {
 				auto &setting = current.attacks[
 					static_cast<std::size_t>(type)];
 				setting.enabled = enabled != 0;
 				setting.interval_seconds = std::clamp(interval, 0.3, 30.0);
+				setting.amount = std::clamp(amount, 1, 8);
 			}
 			continue;
 		}
@@ -208,18 +297,20 @@ LevelDesignConfig::save(const std::string &path) const {
 	std::ofstream output(path, std::ios::trunc);
 	if(!output) return false;
 
-	output << "LEVEL_DESIGN_CONFIG 1\n";
+	output << "LEVEL_DESIGN_CONFIG 3\n";
 	output << "# BUILTIN entries override levels 1-4; LEVEL entries start at level 5.\n";
 	output << std::fixed << std::setprecision(2);
 	auto write_definition = [&](const char *header,
 		int number, const CustomLevelDefinition &definition) {
 		output << header;
 		if(number > 0) output << ' ' << number;
-		output << ' ' << definition.duration_seconds << "\n";
+		output << ' ' << definition.duration_seconds << ' '
+			<< definition.initial_past_exams << "\n";
 		for(const auto &attack : definition.attacks) {
 			output << "ATTACK " << attack_key(attack.type) << ' '
 				<< (attack.enabled ? 1 : 0) << ' '
-				<< attack.interval_seconds << "\n";
+				<< attack.interval_seconds << ' '
+				<< attack.amount << "\n";
 		}
 		output << "END\n";
 	};

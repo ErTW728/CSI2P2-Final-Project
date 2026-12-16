@@ -17,6 +17,7 @@ public:
 	/** @return true when the page should return to the start screen. */
 	bool update();
 	void draw() const;
+	bool consume_play_request(CustomLevelDefinition &definition);
 
 private:
 	CustomLevelDefinition *current_level();
@@ -40,9 +41,14 @@ private:
 	std::unique_ptr<Button> toggle_attack_button;
 	std::unique_ptr<Button> more_often_button;
 	std::unique_ptr<Button> less_often_button;
+	std::unique_ptr<Button> amount_up_button;
+	std::unique_ptr<Button> amount_down_button;
+	std::unique_ptr<Button> exam_up_button;
+	std::unique_ptr<Button> exam_down_button;
 	std::size_t selected_level;
 	std::size_t selected_attack;
 	bool dirty;
+	bool play_requested;
 	std::string status_message;
 };
 

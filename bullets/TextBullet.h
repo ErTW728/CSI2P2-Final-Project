@@ -37,6 +37,7 @@ public:
 	void update();
 	void draw() override;
 	bool is_outside() const;
+	void set_expire_at_target(bool enabled) { expire_at_target = enabled; }
 	int get_damage() const { return damage; }
 	TextBulletEffect get_effect() const { return effect; }
 
@@ -53,6 +54,9 @@ private:
 	std::mt19937 random_engine;
 	double visual_width;
 	double visual_height;
+	double remaining_target_distance;
+	bool expire_at_target;
+	bool target_reached;
 };
 
 #endif

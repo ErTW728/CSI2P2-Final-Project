@@ -29,15 +29,45 @@ Hero::init() {
 		center_x + half_hitbox,
 		center_y + half_hitbox
 	});
+	reset_movement_bounds();
+}
+
+void
+Hero::set_movement_bounds(double left, double top, double right, double bottom) {
+	const double half_size = sprite_size / 2.0;
+	movement_left = std::min(left, right) + half_size;
+	movement_top = std::min(top, bottom) + half_size;
+	movement_right = std::max(left, right) - half_size;
+	movement_bottom = std::max(top, bottom) - half_size;
+	if(!shape) return;
+	shape->update_center_x(std::clamp(
+		shape->center_x(), movement_left, movement_right));
+	shape->update_center_y(std::clamp(
+		shape->center_y(), movement_top, movement_bottom));
+}
+
+void
+Hero::reset_movement_bounds() {
+	DataCenter *DC = DataCenter::get_instance();
+	set_movement_bounds(
+		0.0, 0.0,
+		static_cast<double>(DC->game_field_width),
+		static_cast<double>(DC->game_field_height));
 }
 
 void
 Hero::draw() {
 	if(!shape) return;
 	DataCenter *DC = DataCenter::get_instance();
-	if(DC->player->is_san_invincible() &&
-		(DC->player->get_san_invincible_counter() / 4) % 2 == 0)
+	if(DC->player->is_damage_invincible() &&
+		(DC->player->get_damage_invincible_counter() / 4) % 2 == 0)
 		return;
+	draw_without_damage_flash();
+}
+
+void
+Hero::draw_without_damage_flash() {
+	if(!shape) return;
 	ALLEGRO_BITMAP *image = images[static_cast<std::size_t>(state)];
 	if(!image) return;
 
@@ -71,9 +101,8 @@ Hero::update() {
 	x += dx;
 	y += dy;
 
-	const double half_size = sprite_size / 2.0;
-	x = std::clamp(x, half_size, DC->game_field_width - half_size);
-	y = std::clamp(y, half_size, DC->game_field_height - half_size);
+	x = std::clamp(x, movement_left, movement_right);
+	y = std::clamp(y, movement_top, movement_bottom);
 	shape->update_center_x(x);
 	shape->update_center_y(y);
 }

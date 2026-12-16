@@ -55,7 +55,7 @@ void OperationCenter::_update_ancientMagicAttack() {
 		AncientMagicAttack *magic = DC->ancientMagicAttacks[i];
 		magic->update();
 		if(DC->hero && DC->hero->shape && magic->can_damage() &&
-			!DC->player->is_san_invincible() &&
+			!DC->player->is_damage_invincible() &&
 			magic->hits(*DC->hero->shape)) {
 			DC->player->emotional_damage(magic->get_san_damage());
 			magic->register_damage();

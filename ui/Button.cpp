@@ -144,9 +144,32 @@ Button::draw_background(ALLEGRO_COLOR color) const {
 		const double top = center_y - height / 2.0;
 		const double right = center_x + width / 2.0;
 		const double bottom = center_y + height / 2.0;
-		al_draw_filled_rectangle(left, top, right, bottom, color);
-		if(border_thickness > 0)
-			al_draw_rectangle(left, top, right, bottom, colors.border, border_thickness);
+		if(button_shape == ButtonShape::SLANTED) {
+			const float slant = static_cast<float>(std::min(22.0, width * 0.08));
+			const float vertices[] = {
+				static_cast<float>(left + slant), static_cast<float>(top),
+				static_cast<float>(right), static_cast<float>(top),
+				static_cast<float>(right - slant), static_cast<float>(bottom),
+				static_cast<float>(left), static_cast<float>(bottom)};
+			al_draw_filled_triangle(
+				vertices[0], vertices[1],
+				vertices[2], vertices[3],
+				vertices[4], vertices[5], color);
+			al_draw_filled_triangle(
+				vertices[0], vertices[1],
+				vertices[4], vertices[5],
+				vertices[6], vertices[7], color);
+			if(border_thickness > 0)
+				al_draw_polygon(
+					vertices, 4, ALLEGRO_LINE_JOIN_MITER,
+					colors.border, border_thickness, 2.0f);
+		} else {
+			al_draw_filled_rectangle(left, top, right, bottom, color);
+			if(border_thickness > 0)
+				al_draw_rectangle(
+					left, top, right, bottom,
+					colors.border, border_thickness);
+		}
 	}
 }
 
