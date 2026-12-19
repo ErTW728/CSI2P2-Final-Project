@@ -88,7 +88,7 @@ constexpr char bus_img_path[] =
 	"./assets/image/vehicles/bus-top-down.png";
 constexpr char imposter_img_path[] =
 	"./assets/image/hazards/imposter.png";
-constexpr int rule_book_page_count = 6;
+constexpr int rule_book_page_count = 7;
 constexpr int display_width = 1728;
 constexpr int display_height = 972;
 
@@ -2394,7 +2394,7 @@ Game::draw_rule_book() {
 				ALLEGRO_ALIGN_CENTRE);
 			break;
 		}
-		default: {
+		case 5: {
 			text(u8"六、完整操作方式", 72, 105, heading_color,
 				FC->chinese[FontSize::MEDIUM]);
 			struct HelpLine { const char *key; const char *action; };
@@ -2425,6 +2425,45 @@ Game::draw_rule_book() {
 			draw_lines(right, 425);
 			text(u8"受擊後有兩秒無敵時間，期間愛心會閃爍。",
 				400, 488, accent_color, FC->chinese[FontSize::SMALL],
+				ALLEGRO_ALIGN_CENTRE);
+			break;
+		}
+		case 6: {
+			text(u8"七、音樂致謝", 72, 105, heading_color,
+				FC->chinese[FontSize::MEDIUM]);
+			text("MUSIC TRIBUTE", 728, 114, muted_color,
+				FC->cascadia_mono[FontSize::SMALL], ALLEGRO_ALIGN_RIGHT);
+
+			struct MusicCredit {
+				const char *scene;
+				const char *title;
+				const char *artist;
+			};
+			static constexpr MusicCredit credits[] = {
+				{u8"主選單與準備畫面", u8"Gymnopédie No. 1",
+					u8"作曲 Erik Satie　鋼琴 Robin Alciatore"},
+				{u8"一般戰鬥", "Citadel", "Boom Kitty & Waterflame"},
+				{u8"格擋夢境", "Invincible", "DEAF KEV  /  NoCopyrightSounds"},
+				{u8"彈跳貓夢境", "OIIA OIIA (Spinning Cat)", "W&W"}
+			};
+			float y = 146.0f;
+			for(const MusicCredit &credit : credits) {
+				card(70, y, 730, y + 70);
+				// Record and label, drawn without extra image assets.
+				const float cy = y + 35;
+				al_draw_filled_circle(110, cy, 22, al_map_rgb(13, 18, 30));
+				al_draw_circle(110, cy, 17, al_map_rgb(65, 89, 115), 1);
+				al_draw_filled_circle(110, cy, 9, title_color);
+				al_draw_filled_circle(110, cy, 3, al_map_rgb(13, 18, 30));
+				text(credit.title, 151, y + 7, text_color,
+					FC->chinese[FontSize::MEDIUM]);
+				text(credit.artist, 152, y + 43, muted_color);
+				text(credit.scene, 708, y + 27, accent_color,
+					FC->chinese[FontSize::SMALL], ALLEGRO_ALIGN_RIGHT);
+				y += 79;
+			}
+			text(u8"感謝所有作曲家與演奏者，陪我們一起撐過期末。",
+				400, 471, title_color, FC->chinese[FontSize::SMALL],
 				ALLEGRO_ALIGN_CENTRE);
 			break;
 		}
