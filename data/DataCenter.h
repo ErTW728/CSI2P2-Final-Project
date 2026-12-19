@@ -10,8 +10,6 @@
 class Player;
 class Level;
 class Hero;
-class EnemyBullet;
-class AttackSource;
 class FlappyAttack;
 class TextBullet;
 class BouncingCatAttack;
@@ -23,7 +21,8 @@ class ImposterAttack;
  * @brief Stores generic global data and relatively small data structures.
  * @details The globally used data such as FPS (frames per second), windows size, game region, and states of input devices (mouse and keyboard).
  * Player and Level are stored here mainly because the objects are small enough that do not require complex management.
- * Other specific data like game objects (towers, monsters ... etc) or ALLEGRO_BITMAP will be managed by other center objects.
+	 * Active attack objects are stored in typed containers and updated by
+	 * OperationCenter. Shared Allegro resources are managed by resource centers.
  */
 class DataCenter
 {
@@ -78,8 +77,6 @@ public:
 	 * @see Level
 	 */
 	Level *level;
-	std::vector<EnemyBullet*> enemyBullets;
-	std::vector<AttackSource*> attackSources;
 	std::vector<FlappyAttack*> flappyAttacks;
 	std::vector<TextBullet*> textBullets;
 	std::vector<BouncingCatAttack*> catAttacks;

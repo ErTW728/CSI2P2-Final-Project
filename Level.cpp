@@ -1,8 +1,6 @@
 #include "Level.h"
 #include "Utils.h"
-#include "bullets/EnemyBullet.h"
 #include "bullets/TextBullet.h"
-#include "bullets/AttackSource.h"
 #include "attacks/FlappyAttack.h"
 #include "attacks/BouncingCatAttack.h"
 #include "attacks/BusAttack.h"
@@ -54,12 +52,8 @@ Level::switch_level(int lvl) {
 		script->exit();
 		script.reset();
 	}
-	for(EnemyBullet *bullet : DC->enemyBullets) delete bullet;
-	DC->enemyBullets.clear();
 	for(TextBullet *bullet : DC->textBullets) delete bullet;
 	DC->textBullets.clear();
-	for(AttackSource *source : DC->attackSources) delete source;
-	DC->attackSources.clear();
 	for(FlappyAttack *attack : DC->flappyAttacks) delete attack;
 	DC->flappyAttacks.clear();
 	for(BouncingCatAttack *cat : DC->catAttacks) delete cat;
@@ -109,12 +103,8 @@ Level::enter_preparation() {
 		script->exit();
 		script.reset();
 	}
-	for(EnemyBullet *bullet : DC->enemyBullets) delete bullet;
-	DC->enemyBullets.clear();
 	for(TextBullet *bullet : DC->textBullets) delete bullet;
 	DC->textBullets.clear();
-	for(AttackSource *source : DC->attackSources) delete source;
-	DC->attackSources.clear();
 	for(FlappyAttack *attack : DC->flappyAttacks) delete attack;
 	DC->flappyAttacks.clear();
 	for(BouncingCatAttack *cat : DC->catAttacks) delete cat;

@@ -3,8 +3,6 @@
 #include "../Level.h"
 #include "../Player.h"
 #include "../main_character.h"
-#include "../bullets/EnemyBullet.h"
-#include "../bullets/AttackSource.h"
 #include "../attacks/FlappyAttack.h"
 #include "../bullets/TextBullet.h"
 #include "../attacks/BouncingCatAttack.h"
@@ -42,12 +40,6 @@ DataCenter::~DataCenter() {
 	delete player;
 	delete level;
 	delete hero;
-	for(EnemyBullet *&b : enemyBullets) {
-		delete b;
-	}
-	for(AttackSource *&source : attackSources) {
-		delete source;
-	}
 	for(FlappyAttack *&attack : flappyAttacks) {
 		delete attack;
 	}

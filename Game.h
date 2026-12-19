@@ -62,6 +62,7 @@ private:
 	ALLEGRO_BITMAP *game_icon;
 	ALLEGRO_BITMAP *background;
 	ALLEGRO_BITMAP *start_background;
+	ALLEGRO_BITMAP *start_title_edition;
 	ALLEGRO_BITMAP *shop_header;
 	ALLEGRO_BITMAP *dream_app_label;
 	ALLEGRO_BITMAP *rule_hero_image;

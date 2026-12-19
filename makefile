@@ -2,14 +2,19 @@ OUT := game
 CC := g++
 
 CXXFLAGS := -Wall -std=c++17 -O2
-SOURCE := $(filter-out monsters/%.cpp towers/%.cpp,$(wildcard *.cpp */*.cpp))
+SOURCE := $(wildcard *.cpp */*.cpp)
 OBJ := $(patsubst %.cpp, %.o, $(notdir $(SOURCE)))
 RM_OBJ := 
 RM_OUT := 
 
 ifeq ($(OS), Windows_NT) # Windows OS
 	ALLEGRO_PATH := ../allegro
-	export Path := ../MinGW/bin;$(Path)
+	ifneq ($(wildcard ../MinGW/bin/g++.exe),)
+		export PATH := ../MinGW/bin;$(or $(PATH),$(Path))
+	endif
+	WINDRES ?= windres
+	ICON_OBJ := game-icon.o
+	OBJ += $(ICON_OBJ)
 
 	ALLEGRO_FLAGS_RELEASE := -I$(ALLEGRO_PATH)/include -L$(ALLEGRO_PATH)/lib/liballegro_monolith.dll.a
 	ALLEGRO_DLL_PATH_RELEASE := $(ALLEGRO_PATH)/lib/liballegro_monolith.dll.a
@@ -42,15 +47,20 @@ else # Mac OS / Linux
 	RM_OUT := rm $(OUT)
 endif
 
-debug:
+debug: $(ICON_OBJ)
 	$(CC) -c -g $(CXXFLAGS) $(SOURCE) $(ALLEGRO_FLAGS_DEBUG) -D DEBUG
 	$(CC) $(CFLAGS) -o $(OUT) $(OBJ) $(ALLEGRO_FLAGS_DEBUG) $(ALLEGRO_DLL_PATH_DEBUG)
 	$(RM_OBJ)
 
-release:
+release: $(ICON_OBJ)
 	$(CC) -c $(CXXFLAGS) $(SOURCE) $(ALLEGRO_FLAGS_RELEASE)
 	$(CC) $(CFLAGS) -o $(OUT) $(OBJ) $(ALLEGRO_FLAGS_RELEASE) $(ALLEGRO_DLL_PATH_RELEASE)
 	$(RM_OBJ)
 
 clean:
 	$(RM_OUT)
+
+ifeq ($(OS), Windows_NT)
+$(ICON_OBJ): game-icon.rc assets/image/ui/code-heart.ico
+	$(WINDRES) -i game-icon.rc -O coff -o $@
+endif

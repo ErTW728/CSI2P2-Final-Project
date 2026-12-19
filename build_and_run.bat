@@ -4,11 +4,20 @@ setlocal
 rem Always run from the SourceCode directory.
 cd /d "%~dp0"
 
-rem Use the MinGW compiler bundled with this project.
+rem Prefer the course MinGW when it is next to SourceCode.
 set "PATH=%~dp0..\MinGW\bin;%PATH%"
 
 echo [1/2] Compiling the game...
-mingw32-make debug
+if exist "..\MinGW\bin\make.exe" (
+    "..\MinGW\bin\make.exe" debug
+) else (
+    where mingw32-make.exe >nul 2>&1
+    if errorlevel 1 (
+        make.exe debug
+    ) else (
+        mingw32-make.exe debug
+    )
+)
 
 if errorlevel 1 (
     echo.

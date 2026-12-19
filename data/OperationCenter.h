@@ -26,18 +26,14 @@ public:
 private:
 	OperationCenter();
 private:
-	void _update_attackSource();
 	void _update_flappyAttack();
-	void _update_enemyBullet();
 	void _update_textBullet();
 	void _update_bouncingCatAttack();
 	void _update_busAttack();
 	void _update_ancientMagicAttack();
 	void _update_imposterAttack();
 private:
-	void _draw_attackSource();
 	void _draw_flappyAttack();
-	void _draw_enemyBullet();
 	void _draw_textBullet();
 	void _draw_bouncingCatAttack();
 	void _draw_busAttack();

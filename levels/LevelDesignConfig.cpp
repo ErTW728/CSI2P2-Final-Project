@@ -101,15 +101,16 @@ LevelDesignConfig::generate_procedural_level(int level_number) {
 	enable(CustomAttackType::CODE, 10.0);
 	enable(CustomAttackType::FLOWER_BONUS, 24.0);
 	enable(CustomAttackType::BONUS, 30.0);
-	enable(CustomAttackType::SURROUND, 28.0);
 	enable(CustomAttackType::FLAPPY, 14.0);
 	enable(CustomAttackType::SWEEP, 18.0);
 
-	std::array<CustomAttackType, 4> special_attacks = {
+	std::array<CustomAttackType, 5> special_attacks = {
 		CustomAttackType::BOUNCING_CAT,
 		CustomAttackType::BUS,
 		CustomAttackType::ANCIENT_MAGIC,
-		CustomAttackType::IMPOSTER};
+		CustomAttackType::IMPOSTER,
+		CustomAttackType::SURROUND
+	};
 	std::shuffle(
 		special_attacks.begin(), special_attacks.end(), random_engine);
 	for(int i = 0; i < 2; ++i) {
@@ -128,12 +129,14 @@ LevelDesignConfig::generate_procedural_level(int level_number) {
 			case CustomAttackType::IMPOSTER:
 				enable(CustomAttackType::IMPOSTER, 14.0);
 				break;
+			case CustomAttackType::SURROUND:
+				enable(CustomAttackType::SURROUND, 28.0);
+				break;
 			case CustomAttackType::SWEEP:
 				break;
 			case CustomAttackType::CODE:
 			case CustomAttackType::FLOWER_BONUS:
 			case CustomAttackType::BONUS:
-			case CustomAttackType::SURROUND:
 			case CustomAttackType::COUNT:
 				break;
 		}

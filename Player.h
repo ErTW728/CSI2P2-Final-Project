@@ -5,11 +5,11 @@ class Player
 {
 public:
 	static constexpr int initial_time_tokens = 3;
-	static constexpr int level_clear_token_reward = 2;
+	static constexpr int level_clear_token_reward = 3;
 	static constexpr int san_recovery_cost = 1;
 	static constexpr int sanity_recovery_steps = 1;
-	static constexpr int past_exam_cost = 2;
-	static constexpr int game_clear_cost = 10;
+	static constexpr int past_exam_cost = 1;
+	static constexpr int game_clear_cost = 20;
 	static constexpr int max_past_exams = 3;
 	static constexpr int max_grade_index = 9;
 	static constexpr int max_sanity_index = 5;

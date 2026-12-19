@@ -21,6 +21,7 @@
 #include <allegro5/allegro_ttf.h>
 #include <allegro5/allegro_image.h>
 #include <allegro5/allegro_acodec.h>
+#include <string>
 #include <vector>
 #include <cstring>
 #include <cstdio>
@@ -35,14 +36,17 @@
 #endif
 
 // fixed settings
-constexpr char game_icon_img_path[] = "./assets/image/game_icon.png";
+constexpr char game_icon_img_path[] = "./assets/image/ui/code-heart.png";
 constexpr char game_start_sound_path[] = "./assets/sound/growl.wav";
 constexpr char background_img_path[] = "./assets/image/StartBackground.jpg";
 constexpr char start_background_img_path[] = "./assets/image/NTHU-gate.jpg";
 constexpr char start_title_gif_path[] = "./assets/image/handwriting-jump.gif";
+constexpr char start_title_edition_img_path[] =
+	"./assets/image/ui/title-edition-transparent.png";
 constexpr char settings_gear_img_path[] = "./assets/image/ui/settings-gear.png";
 constexpr char shop_app_icon_path[] = "./assets/image/ui/nthu-shop-icon.png";
 constexpr char shop_header_img_path[] = "./assets/image/ui/eeclass-shop-header.png";
+constexpr char dream_app_icon_path[] = "./assets/image/ui/dream-app-zzz.png";
 constexpr char dream_app_label_path[] = "./assets/image/ui/dream-app-label.png";
 constexpr char hero_normal_img_path[] = "./assets/image/Hero/normal.png";
 constexpr char level1_background_video_path[] = "./assets/video/level-background.ogv";
@@ -54,6 +58,16 @@ constexpr double music_fade_out_seconds = 1.25;
 constexpr float start_music_gain = 0.45f;
 constexpr float level_music_gain = 1.0f;
 constexpr int dream_event_token_cost = 1;
+constexpr int dream_sanity_reward = 2;
+const std::string buy_san_label =
+	"BUY +" + std::to_string(Player::sanity_recovery_steps) +
+	" SANITY [" + std::to_string(Player::san_recovery_cost) + "]";
+const std::string buy_exam_label =
+	"BUY EXAM [" + std::to_string(Player::past_exam_cost) + "]";
+const std::string clear_game_label =
+	"CLEAR GAME [" + std::to_string(Player::game_clear_cost) + "]";
+const std::string clear_cost_label =
+	"NEED " + std::to_string(Player::game_clear_cost) + " TOKENS";
 constexpr double opening_narration_seconds = 5.0;
 constexpr char opening_narration_text[] =
 	u8"在經過一學期的程設後\n"
@@ -161,6 +175,7 @@ Game::Game(bool testMode) {
 	game_icon = nullptr;
 	background = nullptr;
 	start_background = nullptr;
+	start_title_edition = nullptr;
 	shop_header = nullptr;
 	dream_app_label = nullptr;
 	rule_hero_image = nullptr;
@@ -319,6 +334,7 @@ Game::game_init() {
 	SC->init();
 	BulletSound::preload();
 	Player::preload_damage_sounds();
+	SC->preload(background_sound_path);
 	start_music = SC->play(start_music_path, ALLEGRO_PLAYMODE_LOOP);
 	if(start_music)
 		SC->fade_in(
@@ -538,11 +554,13 @@ Game::game_init() {
 	event_app_colors.pressed = al_map_rgb(20, 31, 50);
 	event_app_colors.border = al_map_rgb(130, 220, 255);
 	event_app_colors.text = al_map_rgb(220, 245, 255);
+	ALLEGRO_BITMAP *dream_app_icon = IC->get(dream_app_icon_path);
 	event_app_button = new Button{
 		Point{470.0, 365.0}, 92, 92,
-		ButtonShape::RECTANGLE, "DREAM",
-		FC->cascadia_mono[FontSize::SMALL], event_app_colors};
+		ButtonShape::RECTANGLE, "", nullptr,
+		event_app_colors, dream_app_icon};
 	event_app_button->set_border_thickness(3);
+	event_app_button->set_image_padding(8);
 	preparation_event = std::make_unique<PreparationEvent>();
 
 	ButtonColors shop_back_colors;
@@ -564,7 +582,7 @@ Game::game_init() {
 	recovery_colors.text = al_map_rgb(255, 255, 255);
 	buy_san_button = new Button{
 		Point{165.0, 430.0}, 205, 58,
-		ButtonShape::RECTANGLE, "BUY +1 SANITY [1]",
+		ButtonShape::RECTANGLE, buy_san_label,
 		FC->courier_new[FontSize::SMALL], recovery_colors};
 
 	ButtonColors exam_colors = recovery_colors;
@@ -574,14 +592,14 @@ Game::game_init() {
 	exam_colors.border = al_map_rgb(255, 225, 135);
 	buy_exam_button = new Button{
 		Point{400.0, 430.0}, 205, 58,
-		ButtonShape::RECTANGLE, "BUY EXAM [2]",
+		ButtonShape::RECTANGLE, buy_exam_label,
 		FC->courier_new[FontSize::SMALL], exam_colors};
 
 	ButtonColors clear_colors = exit_colors;
 	clear_colors.border = al_map_rgb(255, 170, 170);
 	buy_clear_button = new Button{
 		Point{635.0, 430.0}, 205, 58,
-		ButtonShape::RECTANGLE, "CLEAR GAME [10]",
+		ButtonShape::RECTANGLE, clear_game_label,
 		FC->courier_new[FontSize::SMALL], clear_colors};
 
 	ButtonColors next_colors = menu_colors;
@@ -632,6 +650,7 @@ Game::game_init() {
 	// game start
 	background = IC->get(background_img_path);
 	start_background = IC->get(start_background_img_path);
+	start_title_edition = IC->get(start_title_edition_img_path);
 	shop_header = IC->get(shop_header_img_path);
 	dream_app_label = IC->get(dream_app_label_path);
 	start_title_gif = GIFC->get(start_title_gif_path);
@@ -963,15 +982,15 @@ Game::game_update() {
 				player->get_sanity_index() >=
 					player->get_max_sanity_index()
 					? "SANITY FULL"
-					: "BUY +1 SANITY [1]");
+					: buy_san_label);
 			buy_exam_button->set_text(
 				player->get_past_exams() >= Player::max_past_exams
 					? "PAST EXAMS FULL"
-					: "BUY EXAM [2]");
+					: buy_exam_label);
 			buy_clear_button->set_text(
 				player->can_purchase_game_clear()
-					? "CLEAR GAME [10]"
-					: "NEED 10 TOKENS");
+					? clear_game_label
+					: clear_cost_label);
 
 			if(shop_open) {
 				if(shop_back_button->update() || escape_pressed) {
@@ -1126,7 +1145,7 @@ Game::game_update() {
 			debug_log(
 				"<Dream event> failed; returned to PREPARATION.\n");
 		} else if(preparation_event->is_finished()) {
-			DC->player->restore_sanity(2);
+			DC->player->restore_sanity(dream_sanity_reward);
 			preparation_event->stop();
 			state = STATE::PREPARATION;
 			debug_log(
@@ -1262,6 +1281,32 @@ Game::game_draw() {
 						0);
 				}
 			}
+			if(start_title_edition) {
+				constexpr double edition_width = 300;
+				constexpr double edition_center_x = 400;
+				constexpr double edition_center_y = 185;
+				constexpr double edition_bob_amplitude = 4;
+				constexpr double edition_bob_speed = 2.2;
+				constexpr double edition_angle =
+					-3.14159265358979323846 / 6.0;
+				const double source_width =
+					al_get_bitmap_width(start_title_edition);
+				const double source_height =
+					al_get_bitmap_height(start_title_edition);
+				const double edition_scale =
+					edition_width / source_width;
+				const double bob_offset =
+					std::sin(al_get_time() * edition_bob_speed) *
+					edition_bob_amplitude;
+				al_draw_scaled_rotated_bitmap(
+					start_title_edition,
+					source_width / 2.0, source_height / 2.0,
+					edition_center_x,
+					edition_center_y + bob_offset,
+					edition_scale, edition_scale,
+					edition_angle,
+					0);
+			}
 			start_button->draw();
 			load_game_button->draw();
 			level_designer_button->draw();
@@ -1378,9 +1423,10 @@ Game::game_draw() {
 				al_draw_text(
 					FC->caviar_dreams[FontSize::MEDIUM], al_map_rgb(30, 105, 85),
 					165, 255, ALLEGRO_ALIGN_CENTRE, "SANITY RECOVERY");
-				al_draw_text(
+				al_draw_textf(
 					FC->courier_new[FontSize::LARGE], al_map_rgb(45, 145, 115),
-					165, 305, ALLEGRO_ALIGN_CENTRE, "+1 SANITY");
+					165, 305, ALLEGRO_ALIGN_CENTRE, "+%d SANITY",
+					Player::sanity_recovery_steps);
 				al_draw_text(
 					FC->courier_new[FontSize::SMALL], al_map_rgb(55, 70, 75),
 					130, 365, ALLEGRO_ALIGN_CENTRE, "CURRENT");
@@ -2068,16 +2114,44 @@ Game::load_game_from_slot(int slot_index) {
 
 void
 Game::sync_music_for_state() {
-	if(state == music_state) return;
-	music_state = state;
+	const bool state_changed = state != music_state;
+	if(state_changed) music_state = state;
 
-	// LEVEL and dream events have their own tracks. VIDEO may contain audio.
-	// Every other screen uses the calm START music as a fallback.
+	// LEVEL and dream events have dedicated tracks. Every other screen,
+	// including VIDEO, uses the calm START music as a guaranteed fallback.
+	const bool use_level_music = state == STATE::LEVEL;
 	const bool use_start_music =
-		state != STATE::LEVEL &&
-		state != STATE::PREPARATION_EVENT &&
-		state != STATE::VIDEO;
+		!use_level_music && state != STATE::PREPARATION_EVENT;
 	SoundCenter *SC = SoundCenter::get_instance();
+
+	// Create or resume the level track during the state transition itself.
+	// This avoids a silent frame before the LEVEL update branch runs.
+	if(use_level_music) {
+		if(!level_music) {
+			level_music = SC->play(
+				background_sound_path, ALLEGRO_PLAYMODE_LOOP);
+			if(level_music)
+				SC->fade_in(
+					level_music, level_music_gain,
+					music_fade_in_seconds);
+		} else if(!SC->is_playing(level_music)) {
+			al_play_sample_instance(level_music);
+			SC->fade_in(
+				level_music, level_music_gain,
+				music_fade_in_seconds);
+		} else if(state_changed) {
+			SC->fade_to(
+				level_music, level_music_gain,
+				music_fade_in_seconds, false);
+		}
+	} else if(level_music && state_changed) {
+		// Preserve the instance for the next level, but keep every non-level
+		// screen free of overlapping level music.
+		SC->fade_to(
+			level_music, 0.0f,
+			music_fade_out_seconds, false);
+	}
+
 	if(use_start_music) {
 		if(!start_music) {
 			start_music = SC->play(
@@ -2091,12 +2165,12 @@ Game::sync_music_for_state() {
 			SC->fade_in(
 				start_music, start_music_gain,
 				music_fade_in_seconds);
-		} else {
+		} else if(state_changed) {
 			SC->fade_to(
 				start_music, start_music_gain,
 				music_fade_in_seconds, false);
 		}
-	} else if(start_music) {
+	} else if(start_music && state_changed) {
 		SC->fade_out(start_music, music_fade_out_seconds, true);
 		start_music = nullptr;
 	}
@@ -2200,12 +2274,14 @@ Game::draw_rule_book() {
 			image_fit(rule_hero_image, 150, 228, 105, 105);
 			text(u8"你將操作愛心，撐過一連串程式設計彈幕。",
 				225, 137, text_color);
-			text(u8"戰鬥結束時，成績為 F 或理智耗盡都會失敗。",
+			text(u8"理智耗盡會立即失敗。關卡結束時成績為 F 也會失敗。",
 				225, 171, text_color);
 			text(u8"若尚未在商店選擇通關，遊戲會繼續產生新關卡。",
 				225, 205, text_color);
-			text(u8"購買通關後，系統會依當下成績與理智判定結局。",
-				225, 239, accent_color);
+			al_draw_textf(FC->chinese_bold[FontSize::SMALL], accent_color,
+				225, 239, ALLEGRO_ALIGN_LEFT,
+				u8"花 %d Token 購買通關後，依當下成績與理智判定結局。",
+				Player::game_clear_cost);
 
 			const char *steps[] = {
 				u8"開始", u8"準備", u8"三秒倒數", u8"戰鬥", u8"返回準備"
@@ -2258,14 +2334,22 @@ Game::draw_rule_book() {
 				FC->chinese[FontSize::SMALL], ALLEGRO_ALIGN_CENTRE);
 
 			card(70, 325, 730, 470, al_map_rgb(125, 185, 120));
-			text(u8"時間單位 Token", 92, 342, accent_color,
+			text(u8"eeclass 商店", 92, 337, accent_color,
 				FC->chinese[FontSize::MEDIUM]);
-			text(u8"可在 eeclass 商店購買恢復或考古題，也可用來選擇通關。",
-				92, 382, text_color);
-			text(u8"考古題 Past Exam", 92, 414, accent_color,
-				FC->chinese[FontSize::MEDIUM]);
-			text(u8"持有上限 3 份；受擊時自動消耗，並提供三秒傷害免疫。",
-				92, 454, text_color);
+			ALLEGRO_FONT *small = FC->chinese_bold[FontSize::SMALL];
+			al_draw_textf(small, text_color, 92, 373, ALLEGRO_ALIGN_LEFT,
+				u8"開局有 %d Token，每通過一個一般關卡可再獲得 %d Token。",
+				Player::initial_time_tokens, Player::level_clear_token_reward);
+			al_draw_textf(small, title_color, 92, 402, ALLEGRO_ALIGN_LEFT,
+				u8"理智 +%d 階　%d Token",
+				Player::sanity_recovery_steps, Player::san_recovery_cost);
+			al_draw_textf(small, title_color, 305, 402, ALLEGRO_ALIGN_LEFT,
+				u8"考古題 1 份　%d Token", Player::past_exam_cost);
+			al_draw_textf(small, title_color, 520, 402, ALLEGRO_ALIGN_LEFT,
+				u8"通關　%d Token", Player::game_clear_cost);
+			al_draw_textf(small, text_color, 92, 431, ALLEGRO_ALIGN_LEFT,
+				u8"考古題最多持有 %d 份。受擊時自動消耗 1 份，抵擋該次攻擊並提供三秒無敵。",
+				Player::max_past_exams);
 			break;
 		}
 		case 2: {
@@ -2359,6 +2443,10 @@ Game::draw_rule_book() {
 		case 4: {
 			text(u8"五、夢裡什麼都有", 72, 105, heading_color,
 				FC->chinese[FontSize::MEDIUM]);
+			al_draw_textf(FC->chinese_bold[FontSize::SMALL], accent_color,
+				725, 112, ALLEGRO_ALIGN_RIGHT,
+				u8"入夢花費 %d Token，無傷完成可恢復 %d 階理智。",
+				dream_event_token_cost, dream_sanity_reward);
 			card(70, 145, 385, 455);
 			al_draw_rectangle(110, 185, 345, 300,
 				al_map_rgb(135, 205, 255), 4);
@@ -2389,7 +2477,7 @@ Game::draw_rule_book() {
 			text(u8"用 WASD 閃避；每次反彈會加速並產生分身，",
 				572, 365, text_color, FC->chinese[FontSize::SMALL],
 				ALLEGRO_ALIGN_CENTRE);
-			text(u8"場上最多五隻。無傷完成夢境可恢復 2 SAN。",
+			text(u8"場上最多五隻。撐到時間結束即可。",
 				572, 400, accent_color, FC->chinese[FontSize::SMALL],
 				ALLEGRO_ALIGN_CENTRE);
 			break;

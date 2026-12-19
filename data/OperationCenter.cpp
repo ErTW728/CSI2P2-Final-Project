@@ -2,8 +2,6 @@
 #include "DataCenter.h"
 #include "../Player.h"
 #include "../main_character.h"
-#include "../bullets/AttackSource.h"
-#include "../bullets/EnemyBullet.h"
 #include "../bullets/TextBullet.h"
 #include "../attacks/FlappyAttack.h"
 #include "../attacks/BouncingCatAttack.h"
@@ -18,10 +16,7 @@ OperationCenter::~OperationCenter() {
 }
 
 void OperationCenter::update() {
-	// Update attack sources, then update their bullets.
-	_update_attackSource();
 	_update_flappyAttack();
-	_update_enemyBullet();
 	_update_textBullet();
 	_update_bouncingCatAttack();
 	_update_busAttack();
@@ -125,45 +120,6 @@ void OperationCenter::_update_flappyAttack() {
 	}
 }
 
-void OperationCenter::_update_attackSource() {
-	DataCenter *DC = DataCenter::get_instance();
-	if(!DC->hero || !DC->hero->shape) return;
-
-	Point target{DC->hero->shape->center_x(), DC->hero->shape->center_y()};
-	for(AttackSource *source : DC->attackSources) {
-		source->update(target, DC->enemyBullets);
-		if(source->can_damage_hero() &&
-			DC->hero->shape->overlap(*source->shape)) {
-			DC->player->take_damage(source->get_contact_damage());
-			source->register_hero_contact();
-		}
-	}
-}
-
-void OperationCenter::_update_enemyBullet() {
-	DataCenter *DC = DataCenter::get_instance();
-	for(size_t i = 0; i < DC->enemyBullets.size();) {
-		EnemyBullet *bullet = DC->enemyBullets[i];
-		bullet->update();
-
-		if(DC->hero && DC->hero->shape &&
-			DC->hero->shape->overlap(*bullet->shape)) {
-			DC->player->emotional_damage(bullet->get_damage());
-			delete bullet;
-			DC->enemyBullets.erase(DC->enemyBullets.begin() + i);
-			continue;
-		}
-
-		if(bullet->is_outside()) {
-			delete bullet;
-			DC->enemyBullets.erase(DC->enemyBullets.begin() + i);
-			continue;
-		}
-
-		++i;
-	}
-}
-
 void OperationCenter::_update_textBullet() {
 	DataCenter *DC = DataCenter::get_instance();
 	for(size_t i = 0; i < DC->textBullets.size();) {
@@ -172,10 +128,13 @@ void OperationCenter::_update_textBullet() {
 
 		if(DC->hero && DC->hero->shape &&
 			DC->hero->shape->overlap(*bullet->shape)) {
-			if(bullet->get_effect() == TextBulletEffect::HEAL_HP)
+			// Bonus bullets are pickups, so damage/exam invincibility must not
+			// prevent the player from collecting them.
+			if(bullet->get_effect() == TextBulletEffect::HEAL_HP) {
 				DC->player->heal(bullet->get_damage());
-			else
+			} else if(!DC->player->is_damage_invincible()) {
 				DC->player->emotional_damage(bullet->get_damage());
+			}
 			delete bullet;
 			DC->textBullets.erase(DC->textBullets.begin() + i);
 			continue;
@@ -191,9 +150,7 @@ void OperationCenter::_update_textBullet() {
 }
 
 void OperationCenter::draw() {
-	_draw_attackSource();
 	_draw_flappyAttack();
-	_draw_enemyBullet();
 	_draw_textBullet();
 	_draw_bouncingCatAttack();
 	_draw_busAttack();
@@ -223,24 +180,11 @@ void OperationCenter::_draw_bouncingCatAttack() {
 		cat->draw();
 }
 
-void OperationCenter::_draw_attackSource() {
-	std::vector<AttackSource*> &sources =
-		DataCenter::get_instance()->attackSources;
-	for(AttackSource *source : sources)
-		source->draw();
-}
-
 void OperationCenter::_draw_flappyAttack() {
 	std::vector<FlappyAttack*> &attacks =
 		DataCenter::get_instance()->flappyAttacks;
 	for(FlappyAttack *attack : attacks)
 		attack->draw();
-}
-
-void OperationCenter::_draw_enemyBullet() {
-	std::vector<EnemyBullet*> &enemyBullets = DataCenter::get_instance()->enemyBullets;
-	for(EnemyBullet *enemyBullet : enemyBullets)
-		enemyBullet->draw();
 }
 
 void OperationCenter::_draw_textBullet() {

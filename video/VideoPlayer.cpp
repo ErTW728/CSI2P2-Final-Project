@@ -30,7 +30,8 @@ VideoPlayer::play(ALLEGRO_MIXER *mixer, bool loop) {
 
 void
 VideoPlayer::stop() {
-	if(video) {
+	// A preloaded OGV has no seek mutex until al_start_video runs.
+	if(video && started) {
 		al_set_video_playing(video, false);
 		al_seek_video(video, 0.0);
 	}
