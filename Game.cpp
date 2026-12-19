@@ -2400,32 +2400,29 @@ Game::draw_rule_book() {
 			struct HelpLine { const char *key; const char *action; };
 			static constexpr HelpLine left[] = {
 				{"W / A / S / D", u8"移動愛心"},
-				{u8"方向鍵 / WASD", u8"夢境格擋方向"},
-				{"P", u8"戰鬥中暫停"},
-				{"SPACE", u8"旁白顯示下一行"},
-				{"ENTER", u8"開始／準備頁進入戰鬥"},
-				{"ESC", u8"返回或跳過影片"}
+				{u8"WASD", u8"夢境格擋方向"},
+				{u8"滑鼠左鍵", u8"點按按鈕、App 與商品"},
+				{u8"右上齒輪", u8"隨時開啟設定"}
 			};
 			static constexpr HelpLine right[] = {
-				{u8"滑鼠左鍵", u8"點按按鈕、App 與商品"},
-				{u8"右上齒輪", u8"隨時開啟設定"},
 				{"NEW GAME", u8"開始新遊戲"},
 				{"LOAD GAME", u8"讀取三個存檔欄位"},
 				{"SAVE GAME", u8"儲存目前進度"},
 				{"DELETE", u8"刪除指定存檔"}
 			};
-			auto draw_lines = [&](const HelpLine *lines, int count, float x) {
-				for(int i = 0; i < count; ++i) {
-					const float y = 155.0f + i * 55.0f;
+			auto draw_lines = [&](const auto &lines, float x) {
+				float y = 155.0f;
+				for(const HelpLine &line : lines) {
 					card(x, y, x + 305, y + 43);
-					text(lines[i].key, x + 15, y + 11, title_color,
+					text(line.key, x + 15, y + 11, title_color,
 						FC->chinese[FontSize::SMALL]);
-					text(lines[i].action, x + 290, y + 11, text_color,
+					text(line.action, x + 290, y + 11, text_color,
 						FC->chinese[FontSize::SMALL], ALLEGRO_ALIGN_RIGHT);
+					y += 55.0f;
 				}
 			};
-			draw_lines(left, 6, 70);
-			draw_lines(right, 6, 425);
+			draw_lines(left, 70);
+			draw_lines(right, 425);
 			text(u8"受擊後有兩秒無敵時間，期間愛心會閃爍。",
 				400, 488, accent_color, FC->chinese[FontSize::SMALL],
 				ALLEGRO_ALIGN_CENTRE);
