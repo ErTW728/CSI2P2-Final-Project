@@ -1,0 +1,3 @@
+# Keep the course toolchain and libraries byte-for-byte identical on checkout.
+/MinGW/** -text
+/allegro/** -text
